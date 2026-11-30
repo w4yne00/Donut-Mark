@@ -27,6 +27,7 @@ const appPackage = JSON.parse(await readFile(join(appRoot, "package.json"), "utf
 const workspacePackage = JSON.parse(await readFile(join(repositoryRoot, "package.json"), "utf8"));
 const electronVersion = appPackage.devDependencies.electron;
 const version = workspacePackage.version;
+const packageVersion = `${version}-2`;
 
 if (!/^\d+\.\d+\.\d+$/.test(electronVersion) || !/^\d+\.\d+\.\d+$/.test(version)) {
   throw new Error("应用和 Electron 必须使用完整的固定版本号。");
@@ -173,7 +174,7 @@ Chromium and third-party notices: /opt/donut-mark/LICENSES.chromium.html
     "libxkbcommon0", "libxrandr2", "xdg-utils"
   ];
   await writeFile(join(controlRoot, "control"), `Package: donut-mark
-Version: ${version}-1
+Version: ${packageVersion}
 Architecture: arm64
 Section: editors
 Priority: optional
@@ -194,7 +195,7 @@ Description: Donut Mark offline Markdown editor for Kylin
     : ["--format=gnu", "--no-xattrs", "--no-acls", "--owner=0", "--group=0", "--numeric-owner"];
   run("tar", [...archiveOptions, "-czf", join(stage, "control.tar.gz"), "-C", controlRoot, "."]);
   run("tar", [...archiveOptions, "-czf", join(stage, "data.tar.gz"), "-C", dataRoot, "."]);
-  const packageName = `donut-mark_${version}-1_arm64.deb`;
+  const packageName = `donut-mark_${packageVersion}_arm64.deb`;
   run("ar", ["-rcS", packageName, "debian-binary", "control.tar.gz", "data.tar.gz"], { cwd: stage });
   const destination = join(buildRoot, packageName);
   await rename(join(stage, packageName), destination);

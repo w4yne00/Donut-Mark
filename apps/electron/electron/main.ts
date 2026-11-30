@@ -1,8 +1,9 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, protocol, session } from "electron";
+import { execFile } from "node:child_process";
 import { dirname, join, resolve, sep } from "node:path";
 import { realpath } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { NativeAiChatRequest, NativeEditorWindowRestoreState, NativeSettingsWindowTarget, SetNativeEditorWindowRestoreStateInput } from "@markra/app/runtime";
+import type { AppSystemFontFamily, NativeAiChatRequest, NativeEditorWindowRestoreState, NativeSettingsWindowTarget, SetNativeEditorWindowRestoreStateInput } from "@markra/app/runtime";
 import { settingsEvents, type ElectronBridge } from "./bridge";
 import { createElectronAi } from "./ai";
 import { createElectronFiles } from "./files";
@@ -187,6 +188,20 @@ async function start() {
   const stores = createElectronSettings(app.getPath("userData"));
   const ai = createElectronAi(app.getPath("userData"));
   const themes = createElectronThemes(await realpath(app.getPath("userData")));
+  register("markra:fonts-list", (window) => {
+    if (!windows.get(window.webContents.id)?.settings) throw new Error("仅设置窗口可以读取系统字体。");
+    return new Promise<AppSystemFontFamily[]>((resolve, reject) => {
+      execFile("/usr/bin/fc-list", ["-f", "%{family[0]}\\n"], { encoding: "utf8", timeout: 5000 }, (error, stdout) => {
+        if (error) {
+          console.error("无法列出系统字体。", error.message);
+          reject(error);
+          return;
+        }
+        const families = new Set(stdout.split("\n").map((family) => family.trim()).filter(Boolean));
+        resolve(Array.from(families, (family) => ({ family, label: family })));
+      });
+    });
+  });
   register("markra:theme-list", (_window, directory?: string | null) => themes.list(directory));
   register("markra:theme-read", (_window, name: string, directory?: string | null) => themes.read(name, directory));
   register("markra:theme-open", (_window, directory?: string | null) => themes.openFolder(directory));

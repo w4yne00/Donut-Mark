@@ -1,5 +1,6 @@
 import type {
   AppFileRuntime,
+  AppSystemFontsRuntime,
   AppThemesRuntime,
   IntranetAiConfig,
   NativeAiChatRequest,
@@ -43,6 +44,7 @@ export type ElectronBridge = {
     stop: (id: number) => Promise<unknown>;
   };
   files: ElectronFiles;
+  listSystemFontFamilies: AppSystemFontsRuntime["listFontFamilies"];
   themes: AppThemesRuntime;
   settings: ElectronSettings;
   confirmDiscard: AppFileRuntime["confirmUnsavedMarkdownDocumentDiscard"];

@@ -15,6 +15,7 @@ function createBridge() {
       stop: async () => undefined
     },
     files: createDefaultAppRuntime().files,
+    listSystemFontFamilies: async () => [],
     themes: {
       list: async (directory) => ({ directory: directory ?? "/themes", files: ["light.css"] }),
       read: async () => ":root { color: black; }",

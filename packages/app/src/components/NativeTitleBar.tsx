@@ -167,18 +167,19 @@ export function NativeTitleBar({
   workspaceName
 }: NativeTitleBarProps) {
   const openMenuRef = useRef<HTMLDivElement | null>(null);
+  const openMenuSurfaceRef = useRef<HTMLDivElement | null>(null);
   const viewModeMenuRef = useRef<HTMLDivElement | null>(null);
   const viewModeMenuSurfaceRef = useRef<HTMLDivElement | null>(null);
   const draggingActionIdRef = useRef<TitlebarActionId | null>(null);
   const suppressActionClickIdsRef = useRef(new Set<TitlebarActionId>());
   const [openMenuVisible, setOpenMenuVisible] = useState(false);
+  const [openMenuStyle, setOpenMenuStyle] = useState<CSSProperties>();
   const [viewModeMenuVisible, setViewModeMenuVisible] = useState(false);
   const [viewModeMenuStyle, setViewModeMenuStyle] = useState<CSSProperties | null>(null);
   const label = (key: Parameters<typeof t>[1]) => t(language, key);
   const themeActionLabel = theme === "dark" ? label("app.switchToLightTheme") : label("app.switchToDarkTheme");
   const editorViewMode = splitMode ? "split" : sourceMode ? "source" : "visual";
   const openChoiceMenuAvailable = Boolean(onOpenMarkdownFolder) && (!nativeWindowChrome || platform !== "macos");
-  const openChoiceMenuAlignmentClassName = (platform === "windows" || platform === "linux") ? "right-0" : "left-0";
   const titlebarSideSlotWidth = 196;
   const normalizedTitlebarActions = useMemo(
     () => titlebarActions?.length === 0 ? [] : normalizeTitlebarActions(titlebarActions),
@@ -194,6 +195,17 @@ export function NativeTitleBar({
       distance: titlebarActionDragThresholdPx
     }
   }));
+  const positionOpenMenu = () => {
+    const trigger = openMenuRef.current?.querySelector("button");
+    if (!trigger) return;
+
+    setOpenMenuStyle(
+      anchoredPopoverStyle(trigger, openMenuSurfaceRef.current, {
+        fallbackSize: { height: 100, width: 208 },
+        gap: 6
+      })
+    );
+  };
   const positionViewModeMenu = (anchor: Element) => {
     setViewModeMenuStyle(
       anchoredPopoverStyle(anchor, viewModeMenuSurfaceRef.current, {
@@ -221,7 +233,13 @@ export function NativeTitleBar({
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (openMenuVisible && !openMenuRef.current?.contains(target)) setOpenMenuVisible(false);
+      if (
+        openMenuVisible &&
+        !openMenuRef.current?.contains(target) &&
+        !openMenuSurfaceRef.current?.contains(target)
+      ) {
+        setOpenMenuVisible(false);
+      }
       if (
         viewModeMenuVisible &&
         !viewModeMenuRef.current?.contains(target) &&
@@ -232,11 +250,23 @@ export function NativeTitleBar({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (openMenuVisible && openMenuSurfaceRef.current?.contains(document.activeElement)) {
+          openMenuRef.current?.querySelector("button")?.focus();
+        }
         setOpenMenuVisible(false);
         setViewModeMenuVisible(false);
       }
+      if (event.key === "Tab" && openMenuVisible) {
+        const items = openMenuSurfaceRef.current?.querySelectorAll('[role="menuitem"]');
+        if (items?.length && event.target === items[event.shiftKey ? 0 : items.length - 1]) {
+          openMenuRef.current?.querySelector("button")?.focus();
+          setOpenMenuVisible(false);
+          if (event.shiftKey) event.preventDefault();
+        }
+      }
     };
     const handleLayoutChange = () => {
+      if (openMenuVisible) positionOpenMenu();
       const trigger = viewModeMenuRef.current?.querySelector("button");
       if (viewModeMenuVisible && trigger) positionViewModeMenu(trigger);
     };
@@ -255,6 +285,14 @@ export function NativeTitleBar({
   }, [openMenuVisible, viewModeMenuVisible]);
 
   useLayoutEffect(() => {
+    if (openMenuVisible) positionOpenMenu();
+  }, [openMenuVisible, compactLayout, markdownFilesOpen, markdownFilesWidth, markdownFilesButtonVisible]);
+
+  useLayoutEffect(() => {
+    if (openMenuVisible) openMenuSurfaceRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [openMenuVisible]);
+
+  useLayoutEffect(() => {
     if (!viewModeMenuVisible) return;
 
     const trigger = viewModeMenuRef.current?.querySelector("button");
@@ -262,6 +300,7 @@ export function NativeTitleBar({
   }, [viewModeMenuVisible]);
 
   const runOpenAction = (action: () => unknown) => {
+    openMenuRef.current?.querySelector("button")?.focus();
     setOpenMenuVisible(false);
     action();
   };
@@ -377,14 +416,17 @@ export function NativeTitleBar({
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
+            setViewModeMenuVisible(false);
             setOpenMenuVisible((current) => !current);
           }}
         >
           <FolderOpen aria-hidden="true" size={15} />
         </IconButton>
-        {openMenuVisible ? (
+        {openMenuVisible && typeof document !== "undefined" ? createPortal(
           <PopoverSurface
-            className={`absolute top-[calc(100%+6px)] ${openChoiceMenuAlignmentClassName} z-40 w-52 overflow-hidden rounded-lg p-0`}
+            ref={openMenuSurfaceRef}
+            className="fixed z-40 w-52 max-w-[calc(100vw-16px)] overflow-x-hidden rounded-lg p-0"
+            style={openMenuStyle}
             open
             role="menu"
             aria-label={label("app.openMarkdownOrFolder")}
@@ -423,7 +465,8 @@ export function NativeTitleBar({
                 <span className="truncate">{label("app.openFolderDialog")}</span>
               </Button>
             </div>
-          </PopoverSurface>
+          </PopoverSurface>,
+          document.body
         ) : null}
       </div>
     );

@@ -1596,6 +1596,41 @@ describe("NativeTitleBar", () => {
     expect(openMarkdownFolder).not.toHaveBeenCalled();
   });
 
+  it("keeps the Linux open menu inside the window when the file list is collapsed", () => {
+    render(
+      <NativeTitleBar
+        aiAgentOpen={false}
+        dirty={false}
+        documentName="Draft.md"
+        markdownFilesOpen={false}
+        nativeWindowChrome={false}
+        platform="linux"
+        theme="light"
+        onToggleAiAgent={() => {}}
+        onOpenMarkdown={() => {}}
+        onOpenMarkdownFolder={() => {}}
+        onSaveMarkdown={() => {}}
+        onToggleMarkdownFiles={() => {}}
+        onToggleTheme={() => {}}
+      />
+    );
+
+    const trigger = screen.getByRole("button", { name: "Open Markdown or Folder" });
+    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(new DOMRect(40, 6, 28, 28));
+    fireEvent.click(trigger);
+
+    const menu = screen.getByRole("menu", { name: "Open Markdown or Folder" });
+    expect(menu).toHaveStyle({ left: "40px", top: "40px" });
+    expect(menu.closest(".native-titlebar")).toBeNull();
+    expect(within(menu).getByRole("menuitem", { name: "Open Markdown File" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Open Folder..." })).toBeInTheDocument();
+
+    expect(within(menu).getByRole("menuitem", { name: "Open Markdown File" })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(menu).not.toBeInTheDocument();
+  });
+
   it("keeps the unified Markdown or folder picker on macOS", () => {
     const openMarkdown = vi.fn();
     const openMarkdownFolder = vi.fn();

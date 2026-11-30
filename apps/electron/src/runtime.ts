@@ -101,6 +101,7 @@ export function createElectronRuntime(bridge: ElectronBridge): AppRuntime {
         }
       })
     },
+    systemFonts: { listFontFamilies: bridge.listSystemFontFamilies },
     themes: bridge.themes,
     events: {
       emit: bridge.emit,

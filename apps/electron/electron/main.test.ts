@@ -9,13 +9,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const shell = vi.hoisted(() => ({
   userDataPath: "",
   selectedFile: null as string | null,
+  fontOutput: "",
   openFolder: vi.fn<(opener: string, directory: string) => unknown>(),
   handlers: new Map<string, (...args: unknown[]) => unknown>()
 }));
 
 vi.mock("node:child_process", async (importOriginal) => {
   const childProcess = await importOriginal<typeof import("node:child_process")>();
-  const open = vi.fn((opener: string, args: string[], options: { cwd: string }, callback: (error: Error | null) => unknown) => {
+  const open = vi.fn((opener: string, args: string[], options: { cwd: string }, callback: (error: Error | null, stdout?: string) => unknown) => {
+    if (opener === "/usr/bin/fc-list") {
+      callback(null, shell.fontOutput);
+      return;
+    }
     realpath(resolve(options.cwd, args[0])).then((path) => {
       shell.openFolder(opener, path);
       callback(null);
@@ -145,6 +150,18 @@ async function withModelServer(handle: RequestListener, test: (url: string) => P
 }
 
 describe("Electron main process", () => {
+  it("returns installed system font families without duplicate faces or blank names", async () => {
+    shell.fontOutput = "Noto Sans CJK SC\n\n\u56FD\u6807\u4EFF\u5B8B\n Noto Sans CJK SC \n";
+    await start();
+    const editor = BrowserWindow.getAllWindows()[0];
+    await invoke(editor, "markra:settings-open");
+
+    await expect(invoke(BrowserWindow.getAllWindows()[1], "markra:fonts-list")).resolves.toEqual([
+      { family: "Noto Sans CJK SC", label: "Noto Sans CJK SC" },
+      { family: "\u56FD\u6807\u4EFF\u5B8B", label: "\u56FD\u6807\u4EFF\u5B8B" }
+    ]);
+  });
+
   it("streams only from the saved model endpoint and stops the upstream request", async () => {
     const received = vi.fn();
     const disconnected = Promise.withResolvers<unknown>();

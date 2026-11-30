@@ -10,12 +10,12 @@ Donut Mark 是面向 **银河麒麟桌面 V10 SP1 2403 ARM64** 的离线 Markdow
 
 ## 麒麟版下载与安装
 
-[下载 donut-mark_2.14.9-1_arm64.deb](https://github.com/w4yne00/Donut-Mark/releases/download/kylin-v2.14.9-1/donut-mark_2.14.9-1_arm64.deb) · [发布说明](https://github.com/w4yne00/Donut-Mark/releases/tag/kylin-v2.14.9-1)
+[下载 donut-mark_2.14.9-2_arm64.deb](https://github.com/w4yne00/Donut-Mark/releases/download/kylin-v2.14.9-2/donut-mark_2.14.9-2_arm64.deb) · [发布说明](https://github.com/w4yne00/Donut-Mark/releases/tag/kylin-v2.14.9-2)
 
-应用版本：**2.14.9**。麒麟安装包版本：**2.14.9-1**。本安装包仅适用于 ARM64。
+应用版本：**2.14.9**。麒麟安装包版本：**2.14.9-2**。本安装包仅适用于 ARM64。
 
 ```sh
-sudo dpkg -i donut-mark_2.14.9-1_arm64.deb
+sudo dpkg -i donut-mark_2.14.9-2_arm64.deb
 ```
 
 安装后以普通用户从应用菜单启动 **Donut Mark**，也可运行：
@@ -51,7 +51,7 @@ pnpm --filter @markra/electron build
 node apps/electron/scripts/package-deb.mjs
 ```
 
-产物位于 `apps/electron/build/donut-mark_2.14.9-1_arm64.deb`。使用本地运行时 ZIP 离线打包的方法见麒麟版说明。
+产物位于 `apps/electron/build/donut-mark_2.14.9-2_arm64.deb`。使用本地运行时 ZIP 离线打包的方法见麒麟版说明。
 
 ## 上游项目
 

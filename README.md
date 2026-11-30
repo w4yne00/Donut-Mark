@@ -10,12 +10,12 @@ Donut Mark is an offline Markdown editor for **Kylin Desktop V10 SP1 2403 ARM64*
 
 ## Kylin download and installation
 
-[Download donut-mark_2.14.9-1_arm64.deb](https://github.com/w4yne00/Donut-Mark/releases/download/kylin-v2.14.9-1/donut-mark_2.14.9-1_arm64.deb) · [Release notes](https://github.com/w4yne00/Donut-Mark/releases/tag/kylin-v2.14.9-1)
+[Download donut-mark_2.14.9-2_arm64.deb](https://github.com/w4yne00/Donut-Mark/releases/download/kylin-v2.14.9-2/donut-mark_2.14.9-2_arm64.deb) · [Release notes](https://github.com/w4yne00/Donut-Mark/releases/tag/kylin-v2.14.9-2)
 
-Application version: **2.14.9**. Kylin package revision: **2.14.9-1**. This package is for ARM64.
+Application version: **2.14.9**. Kylin package revision: **2.14.9-2**. This package is for ARM64.
 
 ```sh
-sudo dpkg -i donut-mark_2.14.9-1_arm64.deb
+sudo dpkg -i donut-mark_2.14.9-2_arm64.deb
 ```
 
 Launch **Donut Mark** from the application menu as a normal user, or run:
@@ -51,7 +51,7 @@ pnpm --filter @markra/electron build
 node apps/electron/scripts/package-deb.mjs
 ```
 
-The output is `apps/electron/build/donut-mark_2.14.9-1_arm64.deb`. Local runtime ZIP packaging is described in the Kylin guide.
+The output is `apps/electron/build/donut-mark_2.14.9-2_arm64.deb`. Local runtime ZIP packaging is described in the Kylin guide.
 
 ## Upstream
 

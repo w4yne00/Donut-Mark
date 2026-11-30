@@ -69,6 +69,7 @@ const bridge: ElectronBridge = {
     }),
     watchMarkdownTree: (path, onTreeChange) => watchPath("tree", path, (event) => onTreeChange(event.path))
   },
+  listSystemFontFamilies: () => ipcRenderer.invoke("markra:fonts-list"),
   themes: {
     list: (directory) => ipcRenderer.invoke("markra:theme-list", directory),
     read: (name, directory) => ipcRenderer.invoke("markra:theme-read", name, directory),

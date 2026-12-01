@@ -73,3 +73,17 @@ This document only defines engineering conventions for this repository.
 - Confirm that a new dependency is actually needed before adding it.
 - Prefer reusing the current stack over introducing additional frameworks or tools.
 - Update this document when repository-wide conventions change.
+
+## Agent skills
+
+### Issue tracker
+
+查看、创建或更新 GitHub Issue，见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+处理 Issue 分诊和标签，见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+本仓库共用一套术语表和 ADR，见 `docs/agents/domain.md`。

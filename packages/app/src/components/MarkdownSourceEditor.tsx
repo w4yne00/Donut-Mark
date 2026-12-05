@@ -6,6 +6,7 @@ import { minimalSetup } from "codemirror";
 import { t, type AppLanguage, type SearchRange } from "@markra/shared";
 import { markraSetextHeading } from "@markra/markdown";
 import {
+  codeMirrorFencedCodePaste,
   codeMirrorLocationCue,
   codeMirrorTypewriterMode,
   markdownShortcutsPlugin,
@@ -352,6 +353,7 @@ export function MarkdownSourceEditor({
         codeLanguages: [],
         extensions: [markraHighlight, markraSetextHeading]
       }),
+      codeMirrorFencedCodePaste,
       markdownSyntaxHighlighting,
       markdownSourceSyntaxHighlighting,
       EditorView.lineWrapping,

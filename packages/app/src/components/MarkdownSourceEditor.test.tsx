@@ -61,12 +61,15 @@ describe("MarkdownSourceEditor", () => {
     expect(container.querySelector(".cm-content")?.textContent).toContain("Unfinished-");
   });
 
-  it("uses the configured shortcut to paste clipboard text", async () => {
+  it.each([
+    ["prose", "Before ", 7, "**raw markdown**", "Before \\*\\*raw markdown\\*\\*"],
+    ["fenced code", "~~~sh\n\n~~~", 6, 'echo "$MOCK" \\ path\n  next', '~~~sh\necho "$MOCK" \\ path\n  next\n~~~']
+  ])("uses the configured shortcut to paste clipboard text into %s", async (_, content, cursor, text, expected) => {
     const onChange = vi.fn();
-    const readClipboardText = vi.fn().mockResolvedValue("**raw markdown**");
+    const readClipboardText = vi.fn().mockResolvedValue(text);
     const { container } = render(
       <MarkdownSourceEditor
-        content="Before "
+        content={content}
         markdownShortcuts={{
           ...defaultMarkdownShortcuts,
           pastePlainText: "Mod+Alt+G"
@@ -77,7 +80,7 @@ describe("MarkdownSourceEditor", () => {
     );
     const view = getMarkdownSourceView(container);
     act(() => {
-      view.dispatch({ selection: { anchor: view.state.doc.length } });
+      view.dispatch({ selection: { anchor: cursor } });
     });
 
     const handled = fireEvent.keyDown(view.contentDOM, {
@@ -89,9 +92,7 @@ describe("MarkdownSourceEditor", () => {
 
     expect(handled).toBe(false);
     await waitFor(() => {
-      expect(view.state.doc.toString()).toBe(
-        "Before \\*\\*raw markdown\\*\\*",
-      );
+      expect(view.state.doc.toString()).toBe(expected);
     });
     expect(readClipboardText).toHaveBeenCalledTimes(1);
   });

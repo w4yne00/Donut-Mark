@@ -1,6 +1,11 @@
+import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import { EditorSelection, Prec } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { GFM, parser as markdownParser } from "@lezer/markdown";
+import { fencedCodeBodyAtRange, fencedCodeContinuation } from "./codemirror/syntax.ts";
 
 export const plainTextPasteMime = "application/x-markra-plain-text-paste";
+const rawPlainTextPasteMime = "application/x-markra-raw-plain-text-paste";
 const pendingPlainTextPasteProperty = "__markraPendingPlainTextPasteAt";
 const plainTextPasteIntentDurationMs = 1_500;
 const markdownLiteralJoiner = "\u2060";
@@ -30,19 +35,19 @@ type PlainTextInputTarget = HTMLInputElement | HTMLTextAreaElement;
 type PlainTextPasteIntent = "suppress-native" | "use-native-text";
 
 function plainTextClipboardData(text: string) {
-  const escapedText = escapePlainTextMarkdown(text);
-
+  let escapedText: string | undefined;
   return {
     files: Object.assign([], {
       item: () => null,
     }),
     getData: (type: string) => {
       if (type === plainTextPasteMime) return "true";
-      if (type === "text/plain") return escapedText;
+      if (type === rawPlainTextPasteMime) return text;
+      if (type === "text/plain") return escapedText ??= escapePlainTextMarkdown(text);
 
       return "";
     },
-    types: [plainTextPasteMime, "text/plain"],
+    types: [plainTextPasteMime, rawPlainTextPasteMime, "text/plain"],
   };
 }
 
@@ -310,6 +315,8 @@ export function handlePendingPlainTextPasteEvent(
   event: ClipboardEvent,
   intentTarget: HTMLElement,
 ) {
+  // The synthetic event must leave the intent for the next native event.
+  if (isPlainTextPaste(event)) return false;
   const intent = consumeNextPlainTextPaste(intentTarget);
   if (!intent) return false;
 
@@ -324,3 +331,55 @@ export function handlePendingPlainTextPasteEvent(
   }
   return true;
 }
+
+export const codeMirrorFencedCodePaste = Prec.high(EditorView.domEventHandlers({
+  paste(event, view) {
+    const { state } = view;
+    if (state.readOnly || !state.facet(EditorView.editable)) return false;
+    const { doc, selection } = state;
+    const last = selection.ranges[selection.ranges.length - 1];
+    const tree = ensureSyntaxTree(state, doc.lineAt(last.to).to) ?? syntaxTree(state);
+    const fences = new Map(selection.ranges.map((range) => [range, fencedCodeBodyAtRange(tree, doc, range)]));
+    if (![...fences.values()].some(Boolean)) return false;
+    if (handlePendingPlainTextPasteEvent(event, view.contentDOM)) return true;
+    const clipboard = event.clipboardData;
+    const text = clipboard?.getData(rawPlainTextPasteMime) || clipboard?.getData("text/plain");
+    if (!text) return false;
+
+    // CodeMirror's default paste can append a newline when the text was copied linewise.
+    event.preventDefault();
+    const pasted = state.toText(text);
+    const changes = state.changeByRange((range) => {
+      const fence = fences.get(range);
+      let insert = pasted;
+      if (fence) {
+        const prefix = fencedCodeContinuation(doc, fence);
+        if (prefix) {
+          const startLine = doc.lineAt(range.from);
+          const prefixEnd = startLine.from + prefix.length;
+          const lines = pasted.toJSON();
+          if (range.from < prefixEnd && range.to >= prefixEnd && startLine.text.startsWith(prefix)) {
+            lines[0] = prefix.slice(range.from - startLine.from) + lines[0];
+          }
+          const lastLine = lines.length - 1;
+          for (let i = 1; i <= lastLine; i++) {
+            if (i === lastLine && !lines[i] && range.to === doc.lineAt(range.to).from) break;
+            lines[i] = prefix + lines[i];
+          }
+          insert = state.toText(lines.join(state.lineBreak));
+        }
+      } else {
+        insert = state.toText(clipboard?.getData("text/plain") ?? "");
+      }
+      return {
+        changes: { from: range.from, to: range.to, insert },
+        range: EditorSelection.cursor(range.from + insert.length),
+      };
+    });
+    view.dispatch(changes, {
+      scrollIntoView: true,
+      userEvent: "input.paste",
+    });
+    return true;
+  },
+}));

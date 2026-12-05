@@ -908,6 +908,7 @@ describe("tablePreviewPlugin", () => {
   it.each([
     ["<assets/\u56fe\u7247 \\(1\\).png>", "assets/\u56fe\u7247 (1).png"],
     [String.raw`\<assets/pic.png\>`, "<assets/pic.png>"],
+    ["< pic.png >", "%20pic.png%20"],
     ["<file:///mock/private.png>", null],
   ])("previews table image destination %s as %s", (destination, source) => {
     const doc = [

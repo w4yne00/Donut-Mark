@@ -122,6 +122,13 @@ describe("imagePreviewPlugin", () => {
     expectPreview(createView(doc, plugin));
   });
 
+  it("preserves leading and trailing spaces in a relative image path", () => {
+    const view = createView("![Preview](< pic.png >)\n\nEdit");
+    expect(view.dom.querySelector(".cm-markra-image")?.getAttribute("src")).toBe(
+      "%20pic.png%20",
+    );
+  });
+
   it("does not reload an unchanged image while editing text above it", () => {
     const sourceSetter = vi.spyOn(
       HTMLImageElement.prototype,
@@ -368,9 +375,15 @@ describe("imagePreviewPlugin", () => {
     expect(view.dom.querySelector(".cm-markra-image")).toBeNull();
   });
 
-  it("moves into the blank line after an edited image on Enter", () => {
-    const doc = "![Synthetic alt](./assets/mock.png)\n\nEdit";
-    const view = createView(doc);
+  it.each([
+    ["./assets/mock.png", "./assets/mock.png"],
+    [String.raw`<assets/pic \(1\).png>`, "assets/pic (1).png"],
+    [String.raw`\<assets/pic.png\>`, "<assets/pic.png>"],
+  ])("moves into the blank line after confirming %s on Enter", (destination, path) => {
+    const doc = `![Synthetic alt](${destination})\n\nEdit`;
+    const view = createView(doc, imagePreviewPlugin({
+      resolveSource: ({ source }) => source === path ? "https://example.test/pic.png" : null,
+    }));
     view.dom.querySelector<HTMLImageElement>(".cm-markra-image")?.dispatchEvent(
       new MouseEvent("click", { bubbles: true, cancelable: true }),
     );
@@ -379,6 +392,7 @@ describe("imagePreviewPlugin", () => {
     );
 
     expect(source).not.toBeNull();
+    source?.focus();
     source?.dispatchEvent(new KeyboardEvent("keydown", {
       bubbles: true,
       cancelable: true,

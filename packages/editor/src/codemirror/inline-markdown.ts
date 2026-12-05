@@ -10,7 +10,7 @@ import {
   type MarkraSourceRange,
 } from "../math-syntax.ts";
 import { markraHighlight } from "./highlight.ts";
-import { resolveSafeImageSource } from "./image.ts";
+import { imageSourceForBrowser, resolveSafeImageSource } from "./image.ts";
 import {
   resolveAutolinkTarget,
   resolveSafeLinkTarget,
@@ -433,7 +433,7 @@ function renderImage(
   let resolvedSource: string | null;
   try {
     resolvedSource = context.options.resolveImageSource
-      ? context.options.resolveImageSource(details)
+      ? imageSourceForBrowser(context.options.resolveImageSource(details))
       : resolveSafeImageSource(details.source);
   } catch {
     resolvedSource = null;

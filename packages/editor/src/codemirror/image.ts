@@ -108,12 +108,21 @@ export function resolveSafeImageSource(source: string) {
   if (safeDataImage.test(candidate)) return candidate;
 
   const matchedScheme = scheme.exec(candidate)?.[1]?.toLocaleLowerCase();
-  if (!matchedScheme) return candidate;
+  if (!matchedScheme) return imageSourceForBrowser(source);
   return matchedScheme === "http" ||
     matchedScheme === "https" ||
     matchedScheme === "blob"
     ? candidate
     : null;
+}
+
+export function imageSourceForBrowser(source: string | null) {
+  if (source === null) return null;
+  const start = source.trimStart();
+  if (scheme.test(start) || start.startsWith("//")) return source;
+
+  // Browsers strip literal spaces at the ends of URLs.
+  return source.replace(/^ +| +$/gu, (spaces) => "%20".repeat(spaces.length));
 }
 
 const imageWidgetDomState = new WeakMap<HTMLElement, ImageWidgetDomState>();
@@ -128,16 +137,16 @@ function unescapeImageMarkdownText(text: string) {
 
 function parseImageMarkdownSource(source: string): ImageDetails | null {
   const markdown = source.trim();
-  const match = /^!\[((?:\\.|[^\]\\])*)\]\((?:<([^>\n]+)>|([^\s)\n]+))(?:\s+"((?:\\.|[^"\n])*)")?\)$/u.exec(
+  const match = /^!\[((?:\\.|[^\]\\])*)\]\((<[^>\n]+>|[^\s)\n]+)(?:\s+"((?:\\.|[^"\n])*)")?\)$/u.exec(
     markdown,
   );
   if (!match) return null;
 
-  const [, alt = "", angleSource, plainSource, title = ""] = match;
+  const [, alt = "", destination = "", title = ""] = match;
   return {
     alt: unescapeImageMarkdownText(alt),
     markdown,
-    source: angleSource ?? plainSource ?? "",
+    source: readMarkdownDestination(destination),
     title: unescapeImageMarkdownText(title),
   };
 }
@@ -605,7 +614,7 @@ function resolveImageSource(
   if (!resolver) return resolveSafeImageSource(details.source);
 
   try {
-    return resolver(sourceContext);
+    return imageSourceForBrowser(resolver(sourceContext));
   } catch {
     return null;
   }

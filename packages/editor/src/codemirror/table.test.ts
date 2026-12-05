@@ -918,14 +918,17 @@ describe("tablePreviewPlugin", () => {
       "Edit",
     ].join("\n");
     const view = createView(doc);
-    const image = view.dom.querySelector<HTMLImageElement>(".cm-markra-table img");
+    const expectPreview = (editor: EditorView) => {
+      const cell = editor.dom.querySelector(".cm-markra-table tbody td");
+      expect(cell).not.toBeNull();
+      expect(cell?.querySelector("img")?.getAttribute("src") ?? null).toBe(source);
+      expect(editor.state.doc.toString()).toBe(doc);
+    };
+    expectPreview(view);
 
-    if (source === null) {
-      expect(image).toBeNull();
-    } else {
-      expect(image?.getAttribute("src")).toBe(source);
-    }
-    expect(view.state.doc.toString()).toBe(doc);
+    view.destroy();
+    views.splice(views.indexOf(view), 1);
+    expectPreview(createView(doc));
   });
 
   it("reveals editable image Markdown inside a visual table cell", () => {

@@ -104,14 +104,22 @@ describe("imagePreviewPlugin", () => {
     [String.raw`\<assets/pic.png\>`, "<assets/pic.png>"],
   ])("previews image destination %s as %s", (destination, source) => {
     const doc = `![Preview](${destination} "Caption")\n\nEdit`;
-    const view = createView(doc, imagePreviewPlugin({
+    const plugin = imagePreviewPlugin({
       resolveSource: ({ source }) => `https://example.test/${source}`,
-    }));
-    const image = view.dom.querySelector<HTMLImageElement>(".cm-markra-image");
+    });
+    const view = createView(doc, plugin);
+    const expectPreview = (editor: EditorView) => {
+      const image = editor.dom.querySelector<HTMLImageElement>(".cm-markra-image");
 
-    expect(image?.getAttribute("src")).toBe(`https://example.test/${source}`);
-    expect(image?.title).toBe("Caption");
-    expect(view.state.doc.toString()).toBe(doc);
+      expect(image?.getAttribute("src")).toBe(`https://example.test/${source}`);
+      expect(image?.title).toBe("Caption");
+      expect(editor.state.doc.toString()).toBe(doc);
+    };
+    expectPreview(view);
+
+    view.destroy();
+    views.splice(views.indexOf(view), 1);
+    expectPreview(createView(doc, plugin));
   });
 
   it("does not reload an unchanged image while editing text above it", () => {

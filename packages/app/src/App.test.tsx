@@ -3,6 +3,9 @@ import { redoDepth } from "@codemirror/commands";
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { defaultMarkdownShortcuts } from "@markra/editor";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { it as registerTest } from "vitest";
 import desktopPackage from "../package.json";
 import { defaultAiQuickActionPrompts } from "./lib/ai-actions";
@@ -6944,6 +6947,58 @@ describe("Markra workspace", () => {
         })
       )
     );
+  });
+
+  it("reopens fenced code exactly as pasted and saved", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "markra-code-paste-"));
+    const name = "native.md";
+    const path = join(directory, name);
+    const text = 'tool "http://example.test/mock"\n  echo "$MOCK" \\ path\n';
+    const expected = `# Example\n\n\`\`\`sh\n${text}\n\`\`\``;
+    try {
+      await writeFile(path, "# Example\n\n```sh\n\n```");
+      mockedOpenNativeMarkdownPath.mockImplementation(async () => ({
+        kind: "file",
+        file: { content: await readFile(path, "utf8"), name, path }
+      }));
+      mockedSaveNativeMarkdownFile.mockImplementation(async ({ contents }) => {
+        await writeFile(path, contents);
+        return { name, path };
+      });
+
+      const { container } = renderApp();
+      fireEvent.keyDown(window, { key: "o", metaKey: true });
+      await screen.findByRole("tab", { name: /native\.md/ });
+      await expectVisibleMarkdownText("Example");
+      const view = getVisibleCodeMirrorView(container);
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", {
+        value: {
+          files: [],
+          getData: (type: string) => type === "text/plain" ? text
+            : type === "text/html" ? "<p><strong>tool</strong></p>" : ""
+        }
+      });
+
+      act(() => {
+        view.dispatch({ selection: EditorSelection.cursor(view.state.doc.line(4).from) });
+        view.contentDOM.dispatchEvent(event);
+      });
+      expect(view.state.doc.toString()).toBe(expected);
+
+      fireEvent.click(screen.getByRole("button", { name: "Save Markdown" }));
+      await waitFor(async () => expect(await readFile(path, "utf8")).toBe(expected));
+      await waitFor(() => expect(screen.queryByLabelText("Unsaved changes")).not.toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: "Close tab native.md" }));
+      await waitFor(() => expect(screen.queryByRole("tab", { name: /native\.md/ })).not.toBeInTheDocument());
+
+      fireEvent.keyDown(window, { key: "o", metaKey: true });
+      await screen.findByRole("tab", { name: /native\.md/ });
+      await expectVisibleMarkdownText("Example");
+      expect(getVisibleCodeMirrorView(container).state.doc.toString()).toBe(expected);
+    } finally {
+      await rm(directory, { recursive: true });
+    }
   });
 
   it("keeps edits unsaved when browser write access is denied and lets Save As recover", async () => {

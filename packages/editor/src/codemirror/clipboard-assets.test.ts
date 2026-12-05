@@ -2,7 +2,7 @@ import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { markdownImageDragMime } from "@markra/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { markNextPlainTextPaste } from "../plain-text-paste.ts";
+import { dispatchPlainTextPaste, markNextPlainTextPaste } from "../plain-text-paste.ts";
 import { codeMirrorClipboardAssetsPlugin } from "./clipboard-assets.ts";
 import { liveMarkdown } from "./index.ts";
 import "./dom.test-support.ts";
@@ -530,6 +530,56 @@ describe("codeMirrorClipboardAssetsPlugin", () => {
       original.replace("const before", "const one = 1;\nconst two = 2;\nconst before"),
     );
     expect(view.state.doc.toString().match(/```/gu)).toHaveLength(2);
+  });
+
+  it("pastes clipboard text instead of rich formatting on an empty fenced code line", () => {
+    const text = 'tool "http://example.test/mock"\n  echo "$MOCK" \\ path';
+    const view = createView("```sh\n\n```");
+    view.dispatch({ selection: EditorSelection.cursor(view.state.doc.line(2).from) });
+
+    paste(view, {
+      html: '<p><strong>tool</strong> "http://example.test/mock"</p><p>echo "$MOCK" \\ path</p>',
+      text,
+    });
+
+    expect(view.state.doc.toString()).toBe(`\`\`\`sh\n${text}\n\`\`\``);
+  });
+
+  it.each([
+    ["shortcut on a blank line", "", false],
+    ["native fallback replacing a selection", "  previous", true],
+  ] as const)("pastes literal code through the %s", (_, original, nativeFallback) => {
+    const text = 'tool "http://example.test/mock"\n\t  echo "$MOCK" \\ path\n';
+    const view = createView(`~~~sh\n${original}\n~~~`);
+    const line = view.state.doc.line(2);
+    view.dispatch({ selection: EditorSelection.range(line.to, line.from) });
+
+    if (nativeFallback) {
+      markNextPlainTextPaste(view.contentDOM, "use-native-text");
+      paste(view, { html: "<p>Ignored formatting</p>", text });
+    } else {
+      markNextPlainTextPaste(view.contentDOM);
+      dispatchPlainTextPaste(view.contentDOM, text);
+      paste(view, { text });
+    }
+
+    expect(view.state.doc.toString()).toBe(`~~~sh\n${text}\n~~~`);
+  });
+
+  it.each([
+    ["prose", "Paragraph"],
+    ["opening fence", "```sh\nexample\n```"],
+    ["closing fence", "```sh\nexample\n```"],
+  ] as const)("still escapes plain-text paste on %s", (destination, original) => {
+    const view = createView(original);
+    const position = view.state.doc.line(destination === "closing fence" ? 3 : 1).to;
+    view.dispatch({ selection: EditorSelection.cursor(position) });
+
+    dispatchPlainTextPaste(view.contentDOM, "http://example.test/mock");
+
+    expect(view.state.doc.toString()).toBe(
+      `${original.slice(0, position)}http\\://example.test/mock${original.slice(position)}`,
+    );
   });
 
   it("inserts existing file-tree image drags without saving again", () => {

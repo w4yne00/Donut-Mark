@@ -1,5 +1,6 @@
 import {
   EditorSelection,
+  Prec,
   StateEffect,
   StateField,
   type EditorState,
@@ -581,12 +582,9 @@ export function codeMirrorClipboardAssetsPlugin(
     id: "markra.clipboard-assets",
     extension: [
       field,
-      EditorView.domEventHandlers({
+      Prec.highest(EditorView.domEventHandlers({
         paste(event, view) {
-          if (view.state.readOnly) return false;
-          // The shortcut dispatches its own marked paste before WebKit's native paste arrives.
-          // Never let the native-event suppression marker consume that synthetic plain-text event.
-          if (isPlainTextPaste(event)) return false;
+          if (view.state.readOnly || !event.clipboardData?.files?.length) return false;
           if (handlePendingPlainTextPasteEvent(event, view.contentDOM)) return true;
           const images = imageFiles(event.clipboardData);
           if (
@@ -616,6 +614,13 @@ export function codeMirrorClipboardAssetsPlugin(
             );
             return true;
           }
+          return false;
+        },
+      })),
+      EditorView.domEventHandlers({
+        paste(event, view) {
+          if (view.state.readOnly || isPlainTextPaste(event)) return false;
+          if (handlePendingPlainTextPasteEvent(event, view.contentDOM)) return true;
           if (insertCodePaste(view, event)) return true;
           return insertHtmlPaste(view, event, field, options.saveRemoteImage);
         },

@@ -905,6 +905,29 @@ describe("tablePreviewPlugin", () => {
     ).toBe("Synthetic image");
   });
 
+  it.each([
+    ["<assets/\u56fe\u7247 \\(1\\).png>", "assets/\u56fe\u7247 (1).png"],
+    [String.raw`\<assets/pic.png\>`, "<assets/pic.png>"],
+    ["<file:///mock/private.png>", null],
+  ])("previews table image destination %s as %s", (destination, source) => {
+    const doc = [
+      "| Media |",
+      "| --- |",
+      `| ![Preview](${destination}) |`,
+      "",
+      "Edit",
+    ].join("\n");
+    const view = createView(doc);
+    const image = view.dom.querySelector<HTMLImageElement>(".cm-markra-table img");
+
+    if (source === null) {
+      expect(image).toBeNull();
+    } else {
+      expect(image?.getAttribute("src")).toBe(source);
+    }
+    expect(view.state.doc.toString()).toBe(doc);
+  });
+
   it("reveals editable image Markdown inside a visual table cell", () => {
     const doc = [
       "| Name | Media |",

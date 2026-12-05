@@ -98,6 +98,22 @@ describe("imagePreviewPlugin", () => {
     expect(view.state.doc.toString()).toBe(doc);
   });
 
+  it.each([
+    ["<assets/\u56fe\u7247 01.png>", "assets/\u56fe\u7247 01.png"],
+    [String.raw`<assets/pic \(1\).png>`, "assets/pic (1).png"],
+    [String.raw`\<assets/pic.png\>`, "<assets/pic.png>"],
+  ])("previews image destination %s as %s", (destination, source) => {
+    const doc = `![Preview](${destination} "Caption")\n\nEdit`;
+    const view = createView(doc, imagePreviewPlugin({
+      resolveSource: ({ source }) => `https://example.test/${source}`,
+    }));
+    const image = view.dom.querySelector<HTMLImageElement>(".cm-markra-image");
+
+    expect(image?.getAttribute("src")).toBe(`https://example.test/${source}`);
+    expect(image?.title).toBe("Caption");
+    expect(view.state.doc.toString()).toBe(doc);
+  });
+
   it("does not reload an unchanged image while editing text above it", () => {
     const sourceSetter = vi.spyOn(
       HTMLImageElement.prototype,

@@ -6953,8 +6953,8 @@ describe("Markra workspace", () => {
     const directory = await mkdtemp(join(tmpdir(), "markra-code-paste-"));
     const name = "native.md";
     const path = join(directory, name);
-    const text = 'tool "http://example.test/mock"\n  echo "$MOCK" \\ path\n';
-    const expected = `# Example\n\n\`\`\`sh\n${text}\n\`\`\``;
+    const text = 'tool "http://example.test/mock"\r\n  echo "$MOCK" \\ path\r\n';
+    const expected = '# Example\n\n```sh\ntool "http://example.test/mock"\n  echo "$MOCK" \\ path\n\n```';
     try {
       await writeFile(path, "# Example\n\n```sh\n\n```");
       mockedOpenNativeMarkdownPath.mockImplementation(async () => ({

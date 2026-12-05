@@ -21,6 +21,7 @@ function createView(
   doc: string,
   options: Parameters<typeof codeMirrorClipboardAssetsPlugin>[0] = {},
   readOnly = false,
+  multipleSelections = false,
 ) {
   const parent = document.createElement("div");
   document.body.append(parent);
@@ -31,6 +32,7 @@ function createView(
       extensions: [
         liveMarkdown({ plugins: [codeMirrorClipboardAssetsPlugin(options)] }),
         EditorState.readOnly.of(readOnly),
+        EditorState.allowMultipleSelections.of(multipleSelections),
       ],
       selection: EditorSelection.cursor(doc.length),
     }),
@@ -543,6 +545,57 @@ describe("codeMirrorClipboardAssetsPlugin", () => {
     });
 
     expect(view.state.doc.toString()).toBe(`\`\`\`sh\n${text}\n\`\`\``);
+  });
+
+  it("saves an attachment with accompanying clipboard text instead of pasting its filename", async () => {
+    const attachment = new File(["attachment"], "report.pdf", { type: "application/pdf" });
+    const view = createView("~~~\n\n~~~", {
+      saveAttachment: async () => ({ label: "report.pdf", src: "assets/report.pdf" }),
+    });
+    view.dispatch({ selection: EditorSelection.cursor(4) });
+
+    paste(view, { files: [attachment], text: "report.pdf" });
+
+    await vi.waitFor(() => {
+      expect(view.state.doc.toString()).toBe("~~~\n[report.pdf](assets/report.pdf)\n~~~");
+    });
+  });
+
+  it.each([
+    ["> ~~~\n> \n> ~~~", 8, "> ~~~\n> first\n>   second\n> ~~~"],
+    ["- ~~~\n  \n  ~~~", 8, "- ~~~\n  first\n    second\n  ~~~"],
+  ] as const)("keeps pasted Windows lines inside the nested fence in %j", (doc, position, expected) => {
+    const view = createView(doc);
+    view.dispatch({ selection: EditorSelection.cursor(position) });
+
+    dispatchPlainTextPaste(view.contentDOM, "first\r\n  second");
+
+    expect(view.state.doc.toString()).toBe(expected);
+  });
+
+  it.each([6, 8])("preserves nested prefixes when replacing the last line from offset %s", (from) => {
+    const view = createView("> ~~~\n> old\n> ~~~");
+    view.dispatch({ selection: EditorSelection.range(from, 12) });
+
+    paste(view, { text: "first\nsecond\n" });
+
+    expect(view.state.doc.toString()).toBe("> ~~~\n> first\n> second\n> ~~~");
+  });
+
+  it.each([0, 1])("uses the local Markdown rules for both paste cursors (main %s)", (mainIndex) => {
+    const view = createView("Prose \n\n~~~\n\n~~~", {}, false, true);
+    view.dispatch({
+      selection: EditorSelection.create([
+        EditorSelection.cursor(6),
+        EditorSelection.cursor(12),
+      ], mainIndex),
+    });
+
+    dispatchPlainTextPaste(view.contentDOM, "**text**");
+
+    expect(view.state.doc.toString()).toBe("Prose \\*\\*text\\*\\*\n\n~~~\n**text**\n~~~");
+    expect(view.state.selection.ranges.map(({ head }) => head)).toEqual([18, 32]);
+    expect(view.state.selection.mainIndex).toBe(mainIndex);
   });
 
   it.each([

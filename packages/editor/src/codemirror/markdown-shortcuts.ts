@@ -16,7 +16,6 @@ import { toggleAllCodeMirrorFolds } from "./folding.ts";
 import { defineMarkraPlugin, runMarkraCommand } from "./plugin.ts";
 import {
   handlePendingPlainTextPasteEvent,
-  isPlainTextPaste,
 } from "../plain-text-paste.ts";
 
 export interface MarkdownShortcutsPluginOptions {
@@ -112,10 +111,7 @@ export function markdownShortcutsPlugin(
             ? runShortcutAction(view, action, options, shortcuts[action])
             : false;
         },
-        paste: (event, view) => {
-          if (isPlainTextPaste(event)) return false;
-          return handlePendingPlainTextPasteEvent(event, view.contentDOM);
-        },
+        paste: (event, view) => handlePendingPlainTextPasteEvent(event, view.contentDOM),
       }),
       keymap.of(
         keymapActions.map((action) => ({

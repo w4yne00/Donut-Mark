@@ -1,3 +1,4 @@
+import { Prec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { GFM, parser as markdownParser } from "@lezer/markdown";
 import { isSelectionInFencedCodeBody } from "./codemirror/syntax.ts";
@@ -330,3 +331,22 @@ export function handlePendingPlainTextPasteEvent(
   }
   return true;
 }
+
+export const codeMirrorFencedCodePaste = Prec.high(EditorView.domEventHandlers({
+  paste(event, view) {
+    if (view.state.readOnly || !view.state.facet(EditorView.editable)) return false;
+    const text = event.clipboardData?.getData("text/plain");
+    if (!text || !isSelectionInFencedCodeBody(view.state)) return false;
+    if (!isPlainTextPaste(event) && handlePendingPlainTextPasteEvent(event, view.contentDOM)) {
+      return true;
+    }
+
+    // CodeMirror's default paste can append a newline when the text was copied linewise.
+    event.preventDefault();
+    view.dispatch(view.state.replaceSelection(text), {
+      scrollIntoView: true,
+      userEvent: "input.paste",
+    });
+    return true;
+  },
+}));

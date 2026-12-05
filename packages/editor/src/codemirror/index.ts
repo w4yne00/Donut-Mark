@@ -4,6 +4,7 @@ import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { GFM } from "@lezer/markdown";
 import { markraSetextHeading } from "@markra/markdown";
+import { codeMirrorFencedCodePaste } from "../plain-text-paste.ts";
 import {
   jsonSyntaxHighlighting,
   markdownSourceSyntaxHighlighting,
@@ -26,6 +27,7 @@ export {
   AI_EDITOR_PREVIEW_APPLIED_EVENT,
   AI_EDITOR_PREVIEW_RESTORE_EVENT,
 } from "../ai-preview-events.ts";
+export { codeMirrorFencedCodePaste };
 export type {
   CodeMirrorAiApplyOptions,
   CodeMirrorAiPreviewOptions,
@@ -273,6 +275,7 @@ export function liveMarkdown(config: LiveMarkdownConfig = {}): Extension {
       ? markraLanguage
       : markdown({ extensions: [GFM, markraSetextHeading] }),
     markdownSyntaxHighlighting,
+    codeMirrorFencedCodePaste,
     codeFolding(),
     livePreview(previewConfig),
     markraTheme,

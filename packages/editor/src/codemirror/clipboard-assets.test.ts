@@ -566,13 +566,59 @@ describe("codeMirrorClipboardAssetsPlugin", () => {
     expect(view.state.doc.toString()).toBe(`~~~sh\n${text}\n~~~`);
   });
 
+  it("pastes literal code when the selected last line includes its newline", () => {
+    const view = createView("~~~sh\nold\n~~~");
+    const { doc } = view.state;
+    view.dispatch({
+      selection: EditorSelection.range(doc.line(2).from, doc.line(3).from),
+    });
+
+    dispatchPlainTextPaste(view.contentDOM, 'echo "$MOCK" \\ path\n');
+
+    expect(view.state.doc.toString()).toBe('~~~sh\necho "$MOCK" \\ path\n~~~');
+  });
+
+  it.each(["regular", "plain text"] as const)(
+    "does not add a newline to %s paste after copying a whole line",
+    (method) => {
+      const view = createView("```\nexample\n\n```");
+      const { doc } = view.state;
+      view.dispatch({ selection: EditorSelection.cursor(doc.line(2).from) });
+      view.focus();
+
+      const clipboard = new Map<string, string>();
+      const copy = new Event("copy", { bubbles: true, cancelable: true });
+      Object.defineProperty(copy, "clipboardData", {
+        value: {
+          clearData: () => clipboard.clear(),
+          setData: (type: string, value: string) => clipboard.set(type, value),
+        },
+      });
+      view.contentDOM.dispatchEvent(copy);
+      const text = clipboard.get("text/plain");
+      expect(text).toBe("example");
+      if (text === undefined) throw new Error("Expected copied text.");
+
+      view.dispatch({ selection: EditorSelection.cursor(doc.line(3).from) });
+      if (method === "regular") {
+        paste(view, { text });
+      } else {
+        dispatchPlainTextPaste(view.contentDOM, text);
+      }
+
+      expect(view.state.doc.toString()).toBe("```\nexample\nexample\n```");
+    },
+  );
+
   it.each([
     ["prose", "Paragraph"],
     ["opening fence", "```sh\nexample\n```"],
+    ["start of closing fence", "```sh\nexample\n```"],
     ["closing fence", "```sh\nexample\n```"],
   ] as const)("still escapes plain-text paste on %s", (destination, original) => {
     const view = createView(original);
-    const position = view.state.doc.line(destination === "closing fence" ? 3 : 1).to;
+    const line = view.state.doc.line(destination.endsWith("closing fence") ? 3 : 1);
+    const position = destination === "start of closing fence" ? line.from : line.to;
     view.dispatch({ selection: EditorSelection.cursor(position) });
 
     dispatchPlainTextPaste(view.contentDOM, "http://example.test/mock");

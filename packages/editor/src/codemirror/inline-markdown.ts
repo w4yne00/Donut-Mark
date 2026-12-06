@@ -10,12 +10,16 @@ import {
   type MarkraSourceRange,
 } from "../math-syntax.ts";
 import { markraHighlight } from "./highlight.ts";
-import { resolveSafeImageSource } from "./image.ts";
+import { imageSourceForBrowser, resolveSafeImageSource } from "./image.ts";
 import {
   resolveAutolinkTarget,
   resolveSafeLinkTarget,
 } from "./links.ts";
-import { unescapeMarkdown, unquoteMarkdownTitle } from "./syntax.ts";
+import {
+  readMarkdownDestination,
+  unescapeMarkdown,
+  unquoteMarkdownTitle,
+} from "./syntax.ts";
 
 const inlineParser = parser.configure([GFM, markraHighlight]);
 type InlineNode = ReturnType<typeof inlineParser.parse>["topNode"];
@@ -421,7 +425,7 @@ function renderImage(
   const details: InlineMarkdownImageDetails = {
     alt: unescapeMarkdown(source.slice(labelFrom, labelTo)),
     markdown: source.slice(node.from, node.to),
-    source: unescapeMarkdown(source.slice(url.from, url.to).trim()),
+    source: readMarkdownDestination(source.slice(url.from, url.to)),
     title: titleNode
       ? unquoteMarkdownTitle(source.slice(titleNode.from, titleNode.to).trim())
       : "",
@@ -429,7 +433,7 @@ function renderImage(
   let resolvedSource: string | null;
   try {
     resolvedSource = context.options.resolveImageSource
-      ? context.options.resolveImageSource(details)
+      ? imageSourceForBrowser(context.options.resolveImageSource(details))
       : resolveSafeImageSource(details.source);
   } catch {
     resolvedSource = null;

@@ -157,6 +157,7 @@ export function MarkdownPaper({
     "--editor-paper-width": `${resolvedContentWidth}px`,
     maxWidth: "var(--editor-paper-width)",
     "--editor-paragraph-spacing": `${paragraphSpacingPx}px`,
+    paddingInlineStart: "var(--editor-paper-padding-start)",
     paddingBottom: editorBottomPadding(bottomOverlayInset)
   } satisfies MarkdownPaperStyle;
   const topInsetClassName = topInset === "tabs" ? "pt-24 max-[900px]:pt-20" : "pt-14 max-[900px]:pt-10";

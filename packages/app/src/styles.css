@@ -1794,9 +1794,9 @@
   .markdown-paper[data-editor-engine="codemirror"] {
     --editor-paper-inline-padding: 4.5rem;
     --markra-foldable-heading-gutter: 104px;
-    /* Count the centered paper's outer margin toward the toolbar gutter. */
+    /* Count the paper margin toward the gutter; the paper applies the minimum inline. */
     --editor-paper-side-margin: max(0px, (100% - var(--editor-paper-width)) / 2);
-    padding-inline-start: max(
+    --editor-paper-padding-start: max(
       var(--editor-paper-inline-padding),
       calc(var(--markra-foldable-heading-gutter) + 4px - var(--editor-paper-side-margin))
     );

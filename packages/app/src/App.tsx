@@ -2384,14 +2384,17 @@ function WorkspaceApp() {
     if (!splitSurface) return;
 
     const surfaceRect = splitSurface.getBoundingClientRect();
-    if (surfaceRect.width <= 0) return;
+    const dividerRect = event.currentTarget.getBoundingClientRect();
+    const paneWidth = surfaceRect.width - dividerRect.width;
+    if (paneWidth <= 0) return;
 
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
 
     const startX = event.clientX;
-    const startPercent = pendingSplitVisualPanePercentRef.current;
+    // The rendered divider can be clamped by the panes' minimum widths.
+    const startWidth = dividerRect.left - surfaceRect.left;
     const previousCursor = window.document.body.style.cursor;
     const previousUserSelect = window.document.body.style.userSelect;
 
@@ -2400,7 +2403,7 @@ function WorkspaceApp() {
 
     const handlePointerMove = (moveEvent: PointerEvent) => {
       resizeSplitVisualPane(clampNumber(
-        startPercent + ((moveEvent.clientX - startX) / surfaceRect.width) * 100,
+        ((startWidth + moveEvent.clientX - startX) / paneWidth) * 100,
         splitVisualPanePercentMin,
         splitVisualPanePercentMax
       ));
@@ -2427,21 +2430,16 @@ function WorkspaceApp() {
     window.addEventListener("pointercancel", handlePointerUp);
   }, [handleSplitPaneResizeEnd, resizeSplitVisualPane]);
   const handleSplitPaneResizeKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowLeft") {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      resizeSplitVisualPane(clampNumber(
-        splitVisualPanePercent - splitPaneKeyboardStepPercent,
-        splitVisualPanePercentMin,
-        splitVisualPanePercentMax
-      ));
-      handleSplitPaneResizeEnd();
-      return;
-    }
+      const surfaceRect = splitSurfaceRef.current?.getBoundingClientRect();
+      const dividerRect = event.currentTarget.getBoundingClientRect();
+      if (!surfaceRect || surfaceRect.width <= dividerRect.width) return;
 
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
+      const currentPercent = ((dividerRect.left - surfaceRect.left) / (surfaceRect.width - dividerRect.width)) * 100;
+      const step = event.key === "ArrowLeft" ? -splitPaneKeyboardStepPercent : splitPaneKeyboardStepPercent;
       resizeSplitVisualPane(clampNumber(
-        splitVisualPanePercent + splitPaneKeyboardStepPercent,
+        currentPercent + step,
         splitVisualPanePercentMin,
         splitVisualPanePercentMax
       ));
@@ -2461,7 +2459,7 @@ function WorkspaceApp() {
       resizeSplitVisualPane(splitVisualPanePercentMax);
       handleSplitPaneResizeEnd();
     }
-  }, [handleSplitPaneResizeEnd, resizeSplitVisualPane, splitVisualPanePercent]);
+  }, [handleSplitPaneResizeEnd, resizeSplitVisualPane]);
   const resizeSideDocumentMainPane = useCallback((nextPercent: number | null) => {
     if (nextPercent === null) return;
 
@@ -5092,7 +5090,7 @@ function WorkspaceApp() {
                         {mainVisualEditors}
                       </div>
                       <div
-                        className="editor-split-resizer relative z-20 cursor-col-resize touch-none outline-none"
+                        className="editor-split-resizer group/split-resizer relative z-20 cursor-col-resize touch-none outline-none"
                         role="separator"
                         tabIndex={0}
                         aria-label={translate("app.resizeSplitPanes")}

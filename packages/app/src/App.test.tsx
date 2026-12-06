@@ -8223,6 +8223,11 @@ describe("Markra workspace", () => {
     } as DOMRect);
 
     const resizeHandle = await screen.findByRole("separator", { name: "Resize split panes" });
+    vi.spyOn(resizeHandle, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({
+      x: 596,
+      width: 8,
+      height: 600
+    }));
 
     fireEvent.pointerDown(resizeHandle, { clientX: 600, pointerId: 1 });
     fireEvent.pointerMove(window, { clientX: 700 });

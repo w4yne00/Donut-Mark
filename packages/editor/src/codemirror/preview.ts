@@ -25,7 +25,7 @@ import {
 import {
   readMarkdownLinkReferences,
   readMarkdownLinkSource,
-  validateLinkTarget,
+  resolveMarkraLinkTarget,
   type MarkraLinkSourceContext,
 } from "./links.ts";
 import { getCodeMirrorSearchState } from "./search.ts";
@@ -295,18 +295,8 @@ function resolveLinkHref(
   view: EditorView,
   resolveTarget: LivePreviewConfig["resolveLinkTarget"],
 ) {
-  if (!resolveTarget) {
-    return validateLinkTarget(source);
-  }
-
-  let target: string | null;
-  try {
-    target = resolveTarget({ source, state: view.state, view });
-  } catch {
-    return null;
-  }
-  const normalizedTarget = target?.trim();
-  return normalizedTarget ? normalizedTarget : null;
+  return resolveMarkraLinkTarget(source, resolveTarget &&
+    ((value) => resolveTarget({ source: value, state: view.state, view })));
 }
 
 class LinkIconWidget extends WidgetType {

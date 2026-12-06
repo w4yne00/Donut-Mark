@@ -1130,6 +1130,37 @@ describe("tablePreviewPlugin", () => {
     ).toBe("Changed alt");
   });
 
+  it("updates table reference targets when document definitions change", () => {
+    const doc = [
+      "| Link |",
+      "| --- |",
+      "| [Guide][local] [local][] [local] [Missing][unknown] |",
+      "",
+      "[local]: <First Guide.md>",
+      "",
+      "Edit here",
+    ].join("\n");
+    const open = vi.fn();
+    const view = createView(doc, tablePreviewPlugin({ links: { open } }));
+    const links = () => Array.from(view.dom.querySelectorAll(".cm-markra-table a"));
+    const targets = () => links().map((link) => link.getAttribute("href"));
+
+    expect(targets()).toEqual(["First Guide.md", "First Guide.md", "First Guide.md"]);
+    expect(view.dom.querySelector(".cm-markra-table td")?.textContent).toContain("[Missing][unknown]");
+    const from = doc.indexOf("First Guide.md");
+    view.dispatch({ changes: { from, to: from + "First Guide.md".length, insert: "Updated Guide.md" } });
+    expect(targets()).toEqual(["Updated Guide.md", "Updated Guide.md", "Updated Guide.md"]);
+
+    links()[0]?.dispatchEvent(new MouseEvent("mousedown", {
+      bubbles: true,
+      button: 0,
+      cancelable: true,
+      ctrlKey: true,
+    }));
+    expect(open.mock.calls.map(([link]) => link.target)).toEqual(["Updated Guide.md"]);
+    expect(view.state.doc.toString()).toBe(doc.replace("First Guide.md", "Updated Guide.md"));
+  });
+
   it("opens a visual table link on Cmd/Ctrl-click without revealing source", () => {
     const doc = [
       "| Name | Link |",

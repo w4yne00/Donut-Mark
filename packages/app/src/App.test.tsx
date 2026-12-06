@@ -9382,8 +9382,14 @@ describe("Markra workspace", () => {
     ["angle-bracket inline link", "[Guide](<./docs/操作 指南.md>)", "操作 指南.md"],
     ["angle-bracket table link", "| Link |\n| --- |\n| [Guide](<./docs/操作 指南.md>) |\n\nEdit", "操作 指南.md"],
     ["angle-bracket reference link", "[Guide][local]\n\n[local]: <./docs/操作 指南.md>\n\nEdit", "操作 指南.md"],
+    ["table reference link", "| Link |\n| --- |\n| [Guide][local] |\n\n[local]: <./docs/操作 指南.md>\n\nEdit", "操作 指南.md"],
+    ["link with a leading filename space", "[Guide](< guide.md>)", " guide.md"],
+    ["table link with a leading filename space", "| Link |\n| --- |\n| [Guide](< guide.md>) |\n\nEdit", " guide.md"],
   ])("opens a relative markdown %s inside the current folder workspace", async (_label, markdown, guideName) => {
-    const guidePath = `/mock-files/docs/${guideName}`;
+    const hasLeadingSpace = guideName.startsWith(" ");
+    const relativePath = hasLeadingSpace ? guideName : `docs/${guideName}`;
+    const guidePath = `/mock-files/${relativePath}`;
+    const href = hasLeadingSpace ? relativePath : `./${relativePath}`;
     mockOpenMarkdownFile({
       content: markdown,
       name: "native.md",
@@ -9391,7 +9397,8 @@ describe("Markra workspace", () => {
     });
     mockedListNativeMarkdownFilesForPath.mockResolvedValue([
       { name: "native.md", path: mockNativePath, relativePath: "native.md" },
-      { name: guideName, path: guidePath, relativePath: `docs/${guideName}` }
+      { name: "guide.md", path: "/mock-files/guide.md", relativePath: "guide.md" },
+      { name: guideName, path: guidePath, relativePath }
     ]);
     mockedReadNativeMarkdownFile.mockResolvedValue({
       content: "# Guide\n\nOpened through a document link.",
@@ -9406,7 +9413,7 @@ describe("Markra workspace", () => {
     revealVisualPreviews(container);
     let link: HTMLAnchorElement | null = null;
     await waitFor(() => {
-      link = container.querySelector<HTMLAnchorElement>(`.cm-editor a[href="./docs/${guideName}"]`);
+      link = container.querySelector<HTMLAnchorElement>(`.cm-editor a[href="${href}"]`);
       expect(link).toHaveTextContent("Guide");
     });
     await waitFor(() =>

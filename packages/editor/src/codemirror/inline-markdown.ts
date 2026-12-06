@@ -12,8 +12,9 @@ import {
 import { markraHighlight } from "./highlight.ts";
 import { imageSourceForBrowser, resolveSafeImageSource } from "./image.ts";
 import {
+  readMarkdownReferenceTarget,
   resolveAutolinkTarget,
-  validateLinkTarget,
+  resolveMarkraLinkTarget,
 } from "./links.ts";
 import {
   readMarkdownDestination,
@@ -48,6 +49,7 @@ interface InlineMarkdownHighlight extends MarkraSourceRange {
 export interface InlineMarkdownRenderOptions {
   readonly highlights?: readonly InlineMarkdownHighlight[];
   readonly revealedMathRange?: MarkraSourceRange;
+  readonly referenceTargets?: ReadonlyMap<string, string>;
   readonly resolveImageSource?: (
     details: InlineMarkdownImageDetails,
   ) => string | null;
@@ -59,26 +61,6 @@ interface InlineMarkdownRenderContext {
   readonly mathRanges: readonly MarkraMathRange[];
   readonly options: InlineMarkdownRenderOptions;
   readonly revealedMathRange: MarkraSourceRange | null;
-}
-
-function resolveLinkHref(
-  linkSource: string,
-  autolink: boolean,
-  options: InlineMarkdownRenderOptions,
-) {
-  const candidate = autolink ? resolveAutolinkTarget(linkSource) : linkSource;
-  if (!candidate) return null;
-
-  const resolveTarget = options.resolveLinkTarget;
-  if (!resolveTarget) return validateLinkTarget(candidate);
-  let target: string | null;
-  try {
-    target = resolveTarget(candidate);
-  } catch {
-    return null;
-  }
-  const normalizedTarget = target?.trim();
-  return normalizedTarget ? normalizedTarget : null;
 }
 
 function unescapeInlineText(text: string) {
@@ -325,13 +307,16 @@ function renderLink(
   const url = children.find((child) => child.name === "URL");
   const labelFrom = marks[0]?.to;
   const labelTo = marks[1]?.from;
-  if (labelFrom === undefined || labelTo === undefined || !url) {
+  const references = context.options.referenceTargets;
+  const linkSource = url
+    ? readMarkdownDestination(source.slice(url.from, url.to))
+    : references && readMarkdownReferenceTarget(node, (from, to) => source.slice(from, to), references);
+  if (labelFrom === undefined || labelTo === undefined || linkSource == null) {
     appendText(parent, source, node.from, node.to, context);
     return;
   }
 
-  const linkSource = readMarkdownDestination(source.slice(url.from, url.to));
-  const href = resolveLinkHref(linkSource, false, context.options);
+  const href = resolveMarkraLinkTarget(linkSource, context.options.resolveLinkTarget);
   const element = ownerDocument.createElement(href ? "a" : "span");
   element.dataset.markraLinkMarkdown = source.slice(node.from, node.to);
   element.dataset.markraLinkSource = linkSource;
@@ -375,7 +360,8 @@ function renderAutolink(
   }
 
   const linkSource = source.slice(url.from, url.to);
-  const href = resolveLinkHref(linkSource, true, context.options);
+  const candidate = resolveAutolinkTarget(linkSource);
+  const href = candidate && resolveMarkraLinkTarget(candidate, context.options.resolveLinkTarget);
   const element = ownerDocument.createElement(href ? "a" : "span");
   element.dataset.markraLinkMarkdown = source.slice(node.from, node.to);
   element.dataset.markraLinkSource = href ?? linkSource;

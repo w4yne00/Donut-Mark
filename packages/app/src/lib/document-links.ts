@@ -114,7 +114,7 @@ function encodeMarkdownHref(href: string) {
 
 function decodeMarkdownHref(href: string) {
   const trimmed = href.trim();
-  const unwrapped = trimmed.startsWith("<") && trimmed.endsWith(">") ? trimmed.slice(1, -1) : trimmed;
+  const unwrapped = trimmed.startsWith("<") && trimmed.endsWith(">") ? trimmed.slice(1, -1) : href;
 
   try {
     return decodeURI(unwrapped);
@@ -125,7 +125,8 @@ function decodeMarkdownHref(href: string) {
 
 function localMarkdownHrefPath(href: string) {
   const decoded = decodeMarkdownHref(href);
-  if (!decoded || decoded.startsWith("#") || decoded.startsWith("//") || localUrlSchemePattern.test(decoded)) {
+  const candidate = decoded.trimStart();
+  if (!candidate || candidate.startsWith("#") || candidate.startsWith("//") || localUrlSchemePattern.test(candidate)) {
     return null;
   }
 

@@ -51,7 +51,7 @@ pnpm --filter @markra/electron build
 node apps/electron/scripts/package-deb.mjs
 ```
 
-The output is `apps/electron/build/donut-mark_2.14.9-2_arm64.deb`. Local runtime ZIP packaging is described in the Kylin guide.
+The output is the `2.14.12` candidate at `apps/electron/build/donut-mark_2.14.12-2_arm64.deb`. Local runtime ZIP packaging is described in the Kylin guide.
 
 ## Upstream
 

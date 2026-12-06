@@ -3,7 +3,7 @@ import { EditorSelection, type EditorState } from "@codemirror/state";
 import { EditorView, type EditorView as CodeMirrorView } from "@codemirror/view";
 import { defineMarkraPlugin } from "./plugin.ts";
 import type { MarkraSyntaxNode } from "./renderers.ts";
-import { unescapeMarkdown } from "./syntax.ts";
+import { readMarkdownDestination, unescapeMarkdown } from "./syntax.ts";
 
 export type MarkraLinkActivation = "click" | "modifier" | "none";
 
@@ -36,24 +36,29 @@ const scheme = /^([a-z][a-z\d+.-]*):/iu;
 const safeSchemes = new Set(["http", "https", "mailto", "tel"]);
 
 export function resolveSafeLinkTarget(source: string) {
-  const candidate = unescapeMarkdown(source.trim());
-  if (!candidate || unsafeCodePoint.test(candidate)) return null;
+  return validateLinkTarget(unescapeMarkdown(source.trim()));
+}
+
+export function validateLinkTarget(source: string) {
+  // The caller has already decoded Markdown escapes in this target.
+  const candidate = source.trim();
+  if (!candidate || unsafeCodePoint.test(source)) return null;
 
   const matchedScheme = scheme.exec(candidate)?.[1]?.toLocaleLowerCase();
-  if (!matchedScheme) return candidate;
+  if (!matchedScheme) return source;
   return safeSchemes.has(matchedScheme) ? candidate : null;
 }
 
 export function resolveAutolinkTarget(source: string) {
   const candidate = unescapeMarkdown(source.trim());
-  if (scheme.test(candidate)) return resolveSafeLinkTarget(candidate);
+  if (scheme.test(candidate)) return validateLinkTarget(candidate);
   if (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(candidate)) {
-    return resolveSafeLinkTarget(`mailto:${candidate}`);
+    return validateLinkTarget(`mailto:${candidate}`);
   }
   if (/^www\./iu.test(candidate)) {
-    return resolveSafeLinkTarget(`http://${candidate}`);
+    return validateLinkTarget(`http://${candidate}`);
   }
-  return resolveSafeLinkTarget(candidate);
+  return validateLinkTarget(candidate);
 }
 
 function normalizeMarkdownLinkLabel(source: string) {
@@ -63,49 +68,64 @@ function normalizeMarkdownLinkLabel(source: string) {
     .toLocaleLowerCase();
 }
 
-export function readMarkdownLinkReferences(state: EditorState) {
+const linkReferencesByTree = new WeakMap<
+  ReturnType<typeof syntaxTree>,
+  { doc: EditorState["doc"]; references: ReadonlyMap<string, string> }
+>();
+
+export function readMarkdownLinkReferences(state: EditorState): ReadonlyMap<string, string> {
+  const tree = syntaxTree(state);
+  const cached = linkReferencesByTree.get(tree);
+  if (cached?.doc === state.doc) return cached.references;
   const references = new Map<string, string>();
 
-  syntaxTree(state).iterate({
+  tree.iterate({
     enter(node) {
       if (node.name !== "LinkReference") return;
       const label = node.node.getChild("LinkLabel");
       const url = node.node.getChild("URL");
       if (!label || !url) return;
-      const source = unescapeMarkdown(state.sliceDoc(url.from, url.to).trim());
-      if (!source) return;
-      references.set(
-        normalizeMarkdownLinkLabel(state.sliceDoc(label.from, label.to)),
-        source,
-      );
+      const key = normalizeMarkdownLinkLabel(state.sliceDoc(label.from, label.to));
+      if (references.has(key)) return;
+      references.set(key, readMarkdownDestination(state.sliceDoc(url.from, url.to)));
     },
   });
 
+  linkReferencesByTree.set(tree, { doc: state.doc, references });
   return references;
 }
 
-export function readMarkdownLinkDestination(
+export function readMarkdownReferenceTarget(
+  node: MarkraSyntaxNode,
+  slice: (from: number, to: number) => string,
+  references: ReadonlyMap<string, string>,
+) {
+  if (node.name !== "Link" || node.getChildren("LinkMark").length !== 2) {
+    return null;
+  }
+
+  const label = node.getChild("LinkLabel");
+  const source = label && label.to > label.from + 2
+    ? slice(label.from, label.to)
+    : slice(node.from, label?.from ?? node.to);
+  return references.get(normalizeMarkdownLinkLabel(source)) ?? null;
+}
+
+export function readMarkdownLinkSource(
   state: EditorState,
   node: MarkraSyntaxNode,
   references = readMarkdownLinkReferences(state),
 ) {
   const url = node.name === "URL" ? node : node.getChild("URL");
   if (url) {
-    const source = unescapeMarkdown(state.sliceDoc(url.from, url.to).trim());
-    return source || null;
+    const source = state.sliceDoc(url.from, url.to);
+    // Only autolinks and bare URLs infer a scheme.
+    if (node.name === "Link" || url.parent?.name === "LinkReference") {
+      return readMarkdownDestination(source) || null;
+    }
+    return resolveAutolinkTarget(source);
   }
-  if (node.name !== "Link" || node.getChildren("LinkMark").length !== 2) {
-    return null;
-  }
-
-  const label = node.getChild("LinkLabel");
-  // Shortcut and collapsed references use the visible label; empty inline URLs must not fall back to a reference.
-  const source = label && label.to > label.from + 2
-    ? state.sliceDoc(label.from, label.to)
-    : state.sliceDoc(node.from, label?.from ?? node.to);
-  return references.get(
-    normalizeMarkdownLinkLabel(source),
-  ) ?? null;
+  return readMarkdownReferenceTarget(node, (from, to) => state.sliceDoc(from, to), references);
 }
 
 function linkNodeAt(state: EditorState, position: number) {
@@ -134,10 +154,17 @@ function linkNodeAt(state: EditorState, position: number) {
   return null;
 }
 
-function linkSource(state: EditorState, node: MarkraSyntaxNode) {
-  const source = readMarkdownLinkDestination(state, node);
+export function resolveMarkraLinkTarget(
+  source: string,
+  resolveTarget?: (source: string) => string | null,
+) {
   if (!source) return null;
-  return node.name === "Link" ? source : resolveAutolinkTarget(source);
+  try {
+    const target = resolveTarget ? resolveTarget(source) : validateLinkTarget(source);
+    return target?.trim() ? target : null;
+  } catch {
+    return null;
+  }
 }
 
 function resolvedLinkSource(
@@ -145,22 +172,9 @@ function resolvedLinkSource(
   source: string,
   resolver: LinksPluginOptions["resolveTarget"],
 ): ResolvedLink | null {
-  const sourceContext: MarkraLinkSourceContext = {
-    source,
-    state: view.state,
-    view,
-  };
-  let target: string | null;
-  try {
-    target = resolver
-      ? resolver(sourceContext)
-      : resolveSafeLinkTarget(source);
-  } catch {
-    return null;
-  }
-
-  const normalizedTarget = target?.trim();
-  return normalizedTarget ? { source, target: normalizedTarget } : null;
+  const target = resolveMarkraLinkTarget(source, resolver &&
+    ((value) => resolver({ source: value, state: view.state, view })));
+  return target ? { source, target } : null;
 }
 
 function resolvedLinkAt(
@@ -170,7 +184,7 @@ function resolvedLinkAt(
 ): ResolvedLink | null {
   const node = linkNodeAt(view.state, position);
   if (!node) return null;
-  const source = linkSource(view.state, node);
+  const source = readMarkdownLinkSource(view.state, node);
   if (!source) return null;
   return resolvedLinkSource(view, source, resolver);
 }

@@ -25,6 +25,7 @@ import {
 import type { ImagePreviewPluginOptions } from "./image.ts";
 import {
   openMarkraLinkSource,
+  readMarkdownLinkReferences,
   type LinksPluginOptions,
 } from "./links.ts";
 import { defineMarkraPlugin } from "./plugin.ts";
@@ -901,6 +902,7 @@ function renderVisualTableCell(
   const linkResolver = links?.resolveTarget;
   renderInlineMarkdown(cell, source, {
     highlights,
+    referenceTargets: readMarkdownLinkReferences(view.state),
     ...(revealedMathRange ? { revealedMathRange } : {}),
     ...(imageResolver
       ? {
@@ -1213,6 +1215,7 @@ class TableWidget extends WidgetType {
     readonly images: ImagePreviewPluginOptions | undefined,
     readonly links: LinksPluginOptions | undefined,
     readonly searchKey: string,
+    readonly referenceTargets: ReadonlyMap<string, string>,
   ) {
     super();
     this.contentKey = tablePreviewContentKey(preview);
@@ -1237,7 +1240,11 @@ class TableWidget extends WidgetType {
       this.images === other.images &&
       this.links === other.links &&
       this.labelsKey === other.labelsKey &&
-      this.searchKey === other.searchKey
+      this.searchKey === other.searchKey &&
+      (this.referenceTargets === other.referenceTargets ||
+        (this.referenceTargets.size === other.referenceTargets.size &&
+          [...this.referenceTargets].every(([label, target]) =>
+            other.referenceTargets.get(label) === target)))
     );
   }
 
@@ -1757,6 +1764,7 @@ export function tablePreviewPlugin(
                 JSON.stringify(codeMirrorSearchHighlights(
                   context.state, preview.from, preview.to,
                 )),
+                readMarkdownLinkReferences(context.state),
               ),
             }).range(firstLine.from, firstLine.to),
           );

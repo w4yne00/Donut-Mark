@@ -23,10 +23,9 @@ import {
   type MarkraSyntaxNode,
 } from "./renderers.ts";
 import {
-  readMarkdownLinkDestination,
   readMarkdownLinkReferences,
-  resolveAutolinkTarget,
-  resolveSafeLinkTarget,
+  readMarkdownLinkSource,
+  resolveMarkraLinkTarget,
   type MarkraLinkSourceContext,
 } from "./links.ts";
 import { getCodeMirrorSearchState } from "./search.ts";
@@ -292,25 +291,12 @@ export interface LivePreviewConfig {
 }
 
 function resolveLinkHref(
-  nodeName: string,
   source: string,
   view: EditorView,
   resolveTarget: LivePreviewConfig["resolveLinkTarget"],
 ) {
-  const candidate = nodeName === "Link" ? source : resolveAutolinkTarget(source);
-  if (!candidate) return null;
-  if (!resolveTarget) {
-    return nodeName === "Link" ? resolveSafeLinkTarget(candidate) : candidate;
-  }
-
-  let target: string | null;
-  try {
-    target = resolveTarget({ source: candidate, state: view.state, view });
-  } catch {
-    return null;
-  }
-  const normalizedTarget = target?.trim();
-  return normalizedTarget ? normalizedTarget : null;
+  return resolveMarkraLinkTarget(source, resolveTarget &&
+    ((value) => resolveTarget({ source: value, state: view.state, view })));
 }
 
 class LinkIconWidget extends WidgetType {
@@ -672,7 +658,7 @@ function buildDecorations(
     if (
       link &&
       link.getChildren("LinkMark").length === 2 &&
-      readMarkdownLinkDestination(state, link, referenceTargets) === null
+      readMarkdownLinkSource(state, link, referenceTargets) === null
     ) {
       // Keep visiting children so formatting inside literal brackets still renders.
       return;
@@ -696,10 +682,10 @@ function buildDecorations(
           ? node.node.getChild("URL")
           : null;
       const linkSource = linkLike
-        ? readMarkdownLinkDestination(state, node.node, referenceTargets)
+        ? readMarkdownLinkSource(state, node.node, referenceTargets)
         : null;
       const linkHref = linkSource
-        ? resolveLinkHref(node.name, linkSource, view, resolveLinkTarget)
+        ? resolveLinkHref(linkSource, view, resolveLinkTarget)
         : null;
       const linkRevealed = linkLike && isRevealed({
         view,

@@ -221,6 +221,58 @@ describe("linksPlugin", () => {
     },
   );
 
+  it("opens the same local destination from an angle-bracket reference label and definition", () => {
+    const target = "指南@sample.test.md";
+    const doc = `Read [Guide][local]\n\n[local]: <${target}>\n\nEdit here`;
+    const open = vi.fn();
+    const view = createView(doc, { open });
+    const links = Array.from(view.dom.querySelectorAll(".cm-markra-link"));
+
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([target, target]);
+    for (const link of links) {
+      expect(link.dispatchEvent(new MouseEvent("mousedown", {
+        bubbles: true,
+        button: 0,
+        cancelable: true,
+        metaKey: true,
+      }))).toBe(false);
+    }
+    expect(open.mock.calls).toEqual([
+      [expect.objectContaining({ source: target, target })],
+      [expect.objectContaining({ source: target, target })],
+    ]);
+    expect(view.state.doc.toString()).toBe(doc);
+  });
+
+  it("keeps an empty reference resolved in preview when the editor is recreated", () => {
+    const doc = "[Guide][empty]\n\n[empty]: <>\n\nEdit here";
+    const open = vi.fn();
+    for (const view of [createView(doc, { open }), createView(doc, { open })]) {
+      const line = view.dom.querySelector(".cm-line");
+      expect(line?.textContent).toBe("Guide");
+      expect(line?.querySelector("a")).toBeNull();
+      expect(view.state.doc.toString()).toBe(doc);
+    }
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("opens the first definition of a repeated reference label", () => {
+    const doc = "[Guide][local]\n\n[local]: <First Guide.md>\n\n[LOCAL]: <Second Guide.md>\n\nEdit here";
+    const open = vi.fn();
+    const view = createView(doc, { open });
+    const links = Array.from(view.dom.querySelectorAll(".cm-markra-link"));
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "First Guide.md", "First Guide.md", "Second Guide.md",
+    ]);
+    links[0]?.dispatchEvent(new MouseEvent("mousedown", {
+      bubbles: true,
+      button: 0,
+      cancelable: true,
+      metaKey: true,
+    }));
+    expect(open.mock.calls.map(([link]) => link.target)).toEqual(["First Guide.md"]);
+  });
+
   it.each([
     ["angle autolink", "<https://example.test/angle>", "https://example.test/angle"],
     ["bare autolink", "https://example.test/bare", "https://example.test/bare"],

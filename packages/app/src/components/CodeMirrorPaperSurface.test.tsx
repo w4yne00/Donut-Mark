@@ -1406,6 +1406,41 @@ describe("CodeMirrorPaperSurface", () => {
     expect(view.state.doc.toString()).toBe(doc);
   });
 
+  it("opens the same escaped destination in a paragraph and table without decoding twice", () => {
+    const onEditorReady = vi.fn();
+    const openExternalUrl = vi.fn();
+    const markdown = String.raw`[Guide](<docs\\-draft.md>)`;
+    const target = String.raw`docs\-draft.md`;
+    const doc = [markdown, "", "| Link |", "| --- |", `| ${markdown} |`].join("\n");
+    render(
+      <CodeMirrorPaperSurface
+        autoFocus={false}
+        initialContent={doc}
+        onEditorReady={onEditorReady}
+        onMarkdownChange={() => {}}
+        openExternalUrl={openExternalUrl}
+      />,
+    );
+    const view = onEditorReady.mock.calls[0]?.[0] as EditorView;
+    const links = Array.from(view.dom.querySelectorAll(
+      ".cm-line a.cm-markra-link, .cm-markra-table tbody a",
+    ));
+
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([target, target]);
+    for (const link of links) {
+      act(() => {
+        link.dispatchEvent(new MouseEvent("mousedown", {
+          bubbles: true,
+          button: 0,
+          cancelable: true,
+          ctrlKey: true,
+        }));
+      });
+    }
+    expect(openExternalUrl.mock.calls).toEqual([[target], [target]]);
+    expect(view.state.doc.toString()).toBe(doc);
+  });
+
   it("opens and applies CodeMirror spellcheck suggestions with the configured shortcut", async () => {
     const onEditorReady = vi.fn();
     const spellchecker = {

@@ -9377,30 +9377,43 @@ describe("Markra workspace", () => {
     expect(savedContents).not.toContain("\\(https\\://example.test/articles/about\\)");
   });
 
-  it("opens relative markdown links inside the current folder workspace", async () => {
-    const guidePath = "/mock-files/docs/guide.md";
+  it.each([
+    ["plain link", "[Guide](./docs/guide.md)", "guide.md"],
+    ["angle-bracket inline link", "[Guide](<./docs/操作 指南.md>)", "操作 指南.md"],
+    ["angle-bracket table link", "| Link |\n| --- |\n| [Guide](<./docs/操作 指南.md>) |\n\nEdit", "操作 指南.md"],
+    ["angle-bracket reference link", "[Guide][local]\n\n[local]: <./docs/操作 指南.md>\n\nEdit", "操作 指南.md"],
+    ["table reference link", "| Link |\n| --- |\n| [Guide][local] |\n\n[local]: <./docs/操作 指南.md>\n\nEdit", "操作 指南.md"],
+    ["link with a leading filename space", "[Guide](< guide.md>)", " guide.md"],
+    ["table link with a leading filename space", "| Link |\n| --- |\n| [Guide](< guide.md>) |\n\nEdit", " guide.md"],
+  ])("opens a relative markdown %s inside the current folder workspace", async (_label, markdown, guideName) => {
+    const hasLeadingSpace = guideName.startsWith(" ");
+    const relativePath = hasLeadingSpace ? guideName : `docs/${guideName}`;
+    const guidePath = `/mock-files/${relativePath}`;
+    const href = hasLeadingSpace ? relativePath : `./${relativePath}`;
     mockOpenMarkdownFile({
-      content: "[Guide](./docs/guide.md)",
+      content: markdown,
       name: "native.md",
       path: mockNativePath
     });
     mockedListNativeMarkdownFilesForPath.mockResolvedValue([
       { name: "native.md", path: mockNativePath, relativePath: "native.md" },
-      { name: "guide.md", path: guidePath, relativePath: "docs/guide.md" }
+      { name: "guide.md", path: "/mock-files/guide.md", relativePath: "guide.md" },
+      { name: guideName, path: guidePath, relativePath }
     ]);
     mockedReadNativeMarkdownFile.mockResolvedValue({
       content: "# Guide\n\nOpened through a document link.",
-      name: "guide.md",
+      name: guideName,
       path: guidePath
     });
 
     const { container } = renderApp();
 
     fireEvent.keyDown(window, { key: "o", metaKey: true });
+    await expectVisibleMarkdownText(markdown);
     revealVisualPreviews(container);
     let link: HTMLAnchorElement | null = null;
     await waitFor(() => {
-      link = document.querySelector<HTMLAnchorElement>('.cm-editor a[href="./docs/guide.md"]');
+      link = container.querySelector<HTMLAnchorElement>(`.cm-editor a[href="${href}"]`);
       expect(link).toHaveTextContent("Guide");
     });
     await waitFor(() =>
@@ -9412,18 +9425,23 @@ describe("Markra workspace", () => {
         expect.objectContaining(defaultFileTreeListOptions)
       )
     );
-    link!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0, cancelable: true, metaKey: true }));
+    fireEvent.mouseDown(link!, { button: 0, metaKey: true });
 
     expect(await screen.findByText("Opened through a document link.")).toBeInTheDocument();
     expect(mockedReadNativeMarkdownFile).toHaveBeenCalledWith(guidePath);
     expect(mockedOpenNativeExternalUrl).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("tab", { name: /native\.md/ }));
+    await expectVisibleMarkdownText(markdown);
+    expect(getVisibleCodeMirrorView(container).state.doc.toString()).toBe(markdown);
   });
 
   it("opens relative markdown links before the current folder tree finishes loading", async () => {
     const guidePath = "/mock-files/docs/guide.md";
+    const markdown = "[Guide](./docs/guide.md)";
     let finishTreeLoad = () => {};
     mockOpenMarkdownFile({
-      content: "[Guide](./docs/guide.md)",
+      content: markdown,
       name: "native.md",
       path: mockNativePath
     });
@@ -9445,6 +9463,7 @@ describe("Markra workspace", () => {
     const { container } = renderApp();
 
     fireEvent.keyDown(window, { key: "o", metaKey: true });
+    await expectVisibleMarkdownText(markdown);
     revealVisualPreviews(container);
     let link: HTMLAnchorElement | null = null;
     await waitFor(() => {

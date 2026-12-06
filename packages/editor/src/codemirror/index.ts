@@ -174,6 +174,7 @@ export {
   linksPlugin,
   resolveAutolinkTarget,
   resolveSafeLinkTarget,
+  validateLinkTarget,
 } from "./links.ts";
 export type { CodeMirrorMathRange } from "./math-preview.ts";
 export { findCodeMirrorMathRanges, mathPreviewPlugin } from "./math-preview.ts";

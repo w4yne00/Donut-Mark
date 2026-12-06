@@ -1603,7 +1603,7 @@ function WorkspaceApp() {
     editorAreaWidth,
     editorContentWidth: activeEditorContentWidthValue
   });
-  const editorAgentLayoutClassName = `editor-agent-layout grid min-h-0 ${
+  const editorAgentLayoutClassName = `editor-agent-layout col-start-2 grid min-h-0 ${
     aiAgentPanelResizing
       ? "transition-none"
       : "transition-[grid-template-columns] duration-220 ease-out motion-reduce:transition-none"
@@ -5078,13 +5078,13 @@ function WorkspaceApp() {
                   style={sideDocumentOpen ? sideDocumentSurfaceStyle : undefined}
                 >
                   <div
-                    className="relative grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden"
+                    className="@container/editor-split relative grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden"
                     ref={mainDocumentPaneRef}
                     onFocusCapture={handleMainDocumentPaneFocus}
                   >
                     {splitMode ? (
                     <div
-                      className="editor-split-surface grid h-full min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] divide-y divide-(--border-default) min-[900px]:grid-cols-[minmax(0,var(--split-visual-pane))_8px_minmax(0,var(--split-source-pane))] min-[900px]:grid-rows-[minmax(0,1fr)] min-[900px]:divide-y-0"
+                      className="editor-split-surface grid h-full min-h-0"
                       ref={splitSurfaceRef}
                       style={splitSurfaceStyle}
                     >
@@ -5092,7 +5092,7 @@ function WorkspaceApp() {
                         {mainVisualEditors}
                       </div>
                       <div
-                        className="group/split-resizer relative z-20 hidden cursor-col-resize touch-none outline-none min-[900px]:block"
+                        className="editor-split-resizer relative z-20 cursor-col-resize touch-none outline-none"
                         role="separator"
                         tabIndex={0}
                         aria-label={translate("app.resizeSplitPanes")}

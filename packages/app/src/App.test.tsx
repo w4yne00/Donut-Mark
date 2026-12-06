@@ -1533,6 +1533,7 @@ describe("Markra workspace", () => {
       expect(container.querySelector(".workspace-layout")).toHaveStyle({
         gridTemplateColumns: "0px minmax(0,1fr)"
       });
+      expect(container.querySelector(".editor-agent-layout")).toHaveClass("col-start-2");
       expect(container.querySelector(".markdown-file-tree-slot")).toHaveClass(
         "fixed",
         "top-10",
@@ -3559,7 +3560,8 @@ describe("Markra workspace", () => {
 
     await expectVisibleMarkdownText("Welcome to Markra");
     expect(screen.getByLabelText("Markdown editor")).toHaveStyle({
-      "--editor-paper-width": "860px"
+      "--editor-paper-width": "860px",
+      maxWidth: "var(--editor-paper-width)"
     });
 
     const resizeHandle = await screen.findByRole("separator", { name: "Resize editor width" });

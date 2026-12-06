@@ -155,6 +155,7 @@ export function MarkdownPaper({
     "--editor-body-font-size": `${bodyFontSize}px`,
     lineHeight,
     "--editor-paper-width": `${resolvedContentWidth}px`,
+    maxWidth: "var(--editor-paper-width)",
     "--editor-paragraph-spacing": `${paragraphSpacingPx}px`,
     paddingBottom: editorBottomPadding(bottomOverlayInset)
   } satisfies MarkdownPaperStyle;

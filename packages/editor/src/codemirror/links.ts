@@ -40,6 +40,7 @@ export function resolveSafeLinkTarget(source: string) {
 }
 
 export function validateLinkTarget(source: string) {
+  // The caller has already decoded Markdown escapes in this target.
   const candidate = source.trim();
   if (!candidate || unsafeCodePoint.test(candidate)) return null;
 

@@ -221,6 +221,29 @@ describe("linksPlugin", () => {
     },
   );
 
+  it("opens the same local destination from an angle-bracket reference label and definition", () => {
+    const target = "指南@sample.test.md";
+    const doc = `Read [Guide][local]\n\n[local]: <${target}>\n\nEdit here`;
+    const open = vi.fn();
+    const view = createView(doc, { open });
+    const links = Array.from(view.dom.querySelectorAll(".cm-markra-link"));
+
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([target, target]);
+    for (const link of links) {
+      expect(link.dispatchEvent(new MouseEvent("mousedown", {
+        bubbles: true,
+        button: 0,
+        cancelable: true,
+        metaKey: true,
+      }))).toBe(false);
+    }
+    expect(open.mock.calls).toEqual([
+      [expect.objectContaining({ source: target, target })],
+      [expect.objectContaining({ source: target, target })],
+    ]);
+    expect(view.state.doc.toString()).toBe(doc);
+  });
+
   it.each([
     ["angle autolink", "<https://example.test/angle>", "https://example.test/angle"],
     ["bare autolink", "https://example.test/bare", "https://example.test/bare"],

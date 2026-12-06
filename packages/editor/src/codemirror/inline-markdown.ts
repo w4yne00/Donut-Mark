@@ -13,7 +13,7 @@ import { markraHighlight } from "./highlight.ts";
 import { imageSourceForBrowser, resolveSafeImageSource } from "./image.ts";
 import {
   resolveAutolinkTarget,
-  resolveSafeLinkTarget,
+  validateLinkTarget,
 } from "./links.ts";
 import {
   readMarkdownDestination,
@@ -66,17 +66,11 @@ function resolveLinkHref(
   autolink: boolean,
   options: InlineMarkdownRenderOptions,
 ) {
-  const resolveTarget = options.resolveLinkTarget;
-  if (!resolveTarget) {
-    return autolink
-      ? resolveAutolinkTarget(linkSource)
-      : resolveSafeLinkTarget(linkSource);
-  }
-
-  const candidate = autolink
-    ? resolveAutolinkTarget(linkSource)
-    : unescapeMarkdown(linkSource);
+  const candidate = autolink ? resolveAutolinkTarget(linkSource) : linkSource;
   if (!candidate) return null;
+
+  const resolveTarget = options.resolveLinkTarget;
+  if (!resolveTarget) return validateLinkTarget(candidate);
   let target: string | null;
   try {
     target = resolveTarget(candidate);
@@ -336,14 +330,11 @@ function renderLink(
     return;
   }
 
-  const href = resolveLinkHref(
-    source.slice(url.from, url.to).trim(),
-    false,
-    context.options,
-  );
+  const linkSource = readMarkdownDestination(source.slice(url.from, url.to));
+  const href = resolveLinkHref(linkSource, false, context.options);
   const element = ownerDocument.createElement(href ? "a" : "span");
   element.dataset.markraLinkMarkdown = source.slice(node.from, node.to);
-  element.dataset.markraLinkSource = source.slice(url.from, url.to).trim();
+  element.dataset.markraLinkSource = linkSource;
   if (href) {
     element.setAttribute("href", href);
     element.draggable = false;
@@ -383,7 +374,7 @@ function renderAutolink(
     return;
   }
 
-  const linkSource = unescapeMarkdown(source.slice(url.from, url.to).trim());
+  const linkSource = source.slice(url.from, url.to);
   const href = resolveLinkHref(linkSource, true, context.options);
   const element = ownerDocument.createElement(href ? "a" : "span");
   element.dataset.markraLinkMarkdown = source.slice(node.from, node.to);

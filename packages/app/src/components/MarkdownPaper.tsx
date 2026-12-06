@@ -74,6 +74,7 @@ type MarkdownPaperStyle = CSSProperties & {
   "--editor-body-font-size"?: string;
   "--editor-font-family"?: string;
   "--editor-heading-font-family"?: string;
+  "--editor-paper-width": string;
   "--editor-paragraph-spacing"?: string;
 };
 
@@ -153,8 +154,10 @@ export function MarkdownPaper({
     fontSize: `${bodyFontSize}px`,
     "--editor-body-font-size": `${bodyFontSize}px`,
     lineHeight,
-    maxWidth: `${resolvedContentWidth}px`,
+    "--editor-paper-width": `${resolvedContentWidth}px`,
+    maxWidth: "var(--editor-paper-width)",
     "--editor-paragraph-spacing": `${paragraphSpacingPx}px`,
+    paddingInlineStart: "var(--editor-paper-padding-start)",
     paddingBottom: editorBottomPadding(bottomOverlayInset)
   } satisfies MarkdownPaperStyle;
   const topInsetClassName = topInset === "tabs" ? "pt-24 max-[900px]:pt-20" : "pt-14 max-[900px]:pt-10";
@@ -169,7 +172,7 @@ export function MarkdownPaper({
     >
       <article
         key={editorInstanceKey}
-        className={`markdown-paper relative mx-auto min-h-screen w-full max-w-215 px-18 ${topInsetClassName} text-[16px] leading-[1.65] text-(--text-primary) caret-(--accent) outline-none focus:outline-none max-[900px]:px-5.25`}
+        className={`markdown-paper relative mx-auto min-h-screen w-full ${topInsetClassName} text-[16px] leading-[1.65] text-(--text-primary) caret-(--accent) outline-none focus:outline-none`}
         style={paperStyle}
         aria-label={t(language, "app.markdownEditor")}
         data-document-revision={revision}

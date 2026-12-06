@@ -761,6 +761,28 @@
     }
   }
 
+  .editor-split-surface {
+    @apply grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] divide-y divide-(--border-default);
+  }
+
+  .editor-split-resizer {
+    @apply hidden;
+  }
+
+  @media (width >= 900px) {
+    @container editor-split (width >= 33rem) {
+      .editor-split-surface {
+        /* Leave room for the block toolbar gutter and text in both columns. */
+        grid-template-columns: minmax(17rem, var(--split-visual-pane)) 8px minmax(15rem, var(--split-source-pane));
+        @apply grid-rows-[minmax(0,1fr)] divide-y-0;
+      }
+
+      .editor-split-resizer {
+        @apply block;
+      }
+    }
+  }
+
   .markra-slash-menu {
     @apply fixed z-[60] w-60 rounded-lg border border-(--border-default) bg-(--bg-primary) p-1 text-[13px] leading-5 text-(--text-primary);
     box-shadow: var(--ai-command-popover-shadow);
@@ -1769,6 +1791,18 @@
     text-underline-offset: 3px;
   }
 
+  .markdown-paper[data-editor-engine="codemirror"] {
+    --editor-paper-inline-padding: 4.5rem;
+    --markra-foldable-heading-gutter: 104px;
+    /* Count the paper margin toward the gutter; the paper applies the minimum inline. */
+    --editor-paper-side-margin: max(0px, (100% - var(--editor-paper-width)) / 2);
+    --editor-paper-padding-start: max(
+      var(--editor-paper-inline-padding),
+      calc(var(--markra-foldable-heading-gutter) + 4px - var(--editor-paper-side-margin))
+    );
+    padding-inline-end: var(--editor-paper-inline-padding);
+  }
+
   .markdown-paper {
     --editor-paper-bg: var(--bg-primary);
     --editor-text-primary: var(--text-primary);
@@ -1830,6 +1864,12 @@
     transition:
       color 160ms ease-out,
       border-color 160ms ease-out;
+  }
+
+  @media (width < 900px) {
+    .markdown-paper[data-editor-engine="codemirror"] {
+      --editor-paper-inline-padding: 1.3125rem;
+    }
   }
 
   [data-theme="dark"] .markdown-paper,
@@ -2493,7 +2533,7 @@
 
   .markdown-paper .cm-line.markra-heading-toggle-heading {
     @apply relative;
-    --markra-heading-toolbar-inline-start: -104px;
+    --markra-heading-toolbar-inline-start: calc(-1 * var(--markra-foldable-heading-gutter));
   }
 
   .markdown-paper .markra-heading-toggle-button {

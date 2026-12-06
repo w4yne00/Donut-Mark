@@ -1533,6 +1533,7 @@ describe("Markra workspace", () => {
       expect(container.querySelector(".workspace-layout")).toHaveStyle({
         gridTemplateColumns: "0px minmax(0,1fr)"
       });
+      expect(container.querySelector(".editor-agent-layout")).toHaveClass("col-start-2");
       expect(container.querySelector(".markdown-file-tree-slot")).toHaveClass(
         "fixed",
         "top-10",
@@ -3559,7 +3560,8 @@ describe("Markra workspace", () => {
 
     await expectVisibleMarkdownText("Welcome to Markra");
     expect(screen.getByLabelText("Markdown editor")).toHaveStyle({
-      maxWidth: "860px"
+      "--editor-paper-width": "860px",
+      maxWidth: "var(--editor-paper-width)"
     });
 
     const resizeHandle = await screen.findByRole("separator", { name: "Resize editor width" });
@@ -3576,7 +3578,7 @@ describe("Markra workspace", () => {
     fireEvent.pointerUp(window);
 
     expect(screen.getByLabelText("Markdown editor")).toHaveStyle({
-      maxWidth: "980px"
+      "--editor-paper-width": "980px"
     });
     await waitFor(() => expect(mockedSaveStoredEditorPreferences).toHaveBeenCalledWith(expect.objectContaining({
       contentWidth: "default",
@@ -3608,7 +3610,7 @@ describe("Markra workspace", () => {
 
       await expectVisibleMarkdownText("Welcome to Markra");
       expect(screen.getByLabelText("Markdown editor")).toHaveStyle({
-        maxWidth: "860px"
+        "--editor-paper-width": "860px"
       });
       expect(screen.getByRole("separator", { name: "Resize editor width" })).toHaveAttribute("aria-valuenow", "860");
     } finally {
@@ -3628,7 +3630,7 @@ describe("Markra workspace", () => {
 
       await expectVisibleMarkdownText("Welcome to Markra");
       expect(screen.getByLabelText("Markdown editor")).toHaveStyle({
-        maxWidth: "860px"
+        "--editor-paper-width": "860px"
       });
       expect(screen.getByRole("separator", { name: "Resize editor width" })).toHaveAttribute("aria-valuenow", "860");
     } finally {
@@ -3650,7 +3652,7 @@ describe("Markra workspace", () => {
       fireEvent.pointerUp(window);
 
       expect(screen.getByLabelText("Markdown editor")).toHaveStyle({
-        maxWidth: "980px"
+        "--editor-paper-width": "980px"
       });
       await waitFor(() => expect(mockedSaveStoredEditorPreferences).toHaveBeenCalledWith(expect.objectContaining({
         contentWidth: "default",
@@ -3668,7 +3670,7 @@ describe("Markra workspace", () => {
     try {
       await expectVisibleMarkdownText("Welcome to Markra");
       expect(screen.getByLabelText("Markdown editor")).toHaveStyle({
-        maxWidth: "860px"
+        "--editor-paper-width": "860px"
       });
       expect(screen.getByRole("separator", { name: "Resize editor width" })).toBeInTheDocument();
 
@@ -8221,6 +8223,11 @@ describe("Markra workspace", () => {
     } as DOMRect);
 
     const resizeHandle = await screen.findByRole("separator", { name: "Resize split panes" });
+    vi.spyOn(resizeHandle, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({
+      x: 596,
+      width: 8,
+      height: 600
+    }));
 
     fireEvent.pointerDown(resizeHandle, { clientX: 600, pointerId: 1 });
     fireEvent.pointerMove(window, { clientX: 700 });

@@ -51,7 +51,7 @@ pnpm --filter @markra/electron build
 node apps/electron/scripts/package-deb.mjs
 ```
 
-产物位于 `apps/electron/build/donut-mark_2.14.9-2_arm64.deb`。使用本地运行时 ZIP 离线打包的方法见麒麟版说明。
+`2.14.12` 候选包位于 `apps/electron/build/donut-mark_2.14.12-2_arm64.deb`。使用本地运行时 ZIP 离线打包的方法见麒麟版说明。
 
 ## 上游项目
 

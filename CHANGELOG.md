@@ -1,3 +1,12 @@
+## [2.14.12-2 · 麒麟 ARM64](https://github.com/w4yne00/Donut-Mark/compare/kylin-v2.14.9-2...kylin-v2.14.12-2)
+
+### 修复
+
+- 围栏代码块内粘贴保留原文、缩进、空行和反斜杠。[#12](https://github.com/w4yne00/Donut-Mark/issues/12)
+- 正文和表格中的尖括号图片地址保留路径里的空格和中文。[#13](https://github.com/w4yne00/Donut-Mark/issues/13)
+- 正文、表格及引用链接可打开带空格和中文文件名的已授权 Markdown 文档。[#14](https://github.com/w4yne00/Donut-Mark/issues/14)
+- 编辑区缩窄时，标题折叠等块操作按钮保持可见、可点击。[#15](https://github.com/w4yne00/Donut-Mark/issues/15)
+
 ## [2.14.9](https://github.com/markrahq/markra/compare/v2.14.8...v2.14.9) (2026-11-25)
 
 ### Features
